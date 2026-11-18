@@ -33,6 +33,8 @@ export interface LiveGameUpdate {
   momentum_value: number;
   player_stat_changes: LivePlayerStatChange[];
   status: string;
+  data_kind?: 'simulation';
+  is_simulated?: true;
 }
 
 export interface MomentumPoint {

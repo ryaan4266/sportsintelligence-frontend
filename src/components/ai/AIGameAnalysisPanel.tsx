@@ -38,10 +38,10 @@ export function AIGameAnalysisPanel({ request }: AIGameAnalysisPanelProps) {
             On-demand insight
           </p>
           <h2 className="mt-2 text-xl font-semibold text-slate-950">
-            AI Game Analyst
+            Automated Game Analyst
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Generate a structured analysis from the game data available right now.
+            Generate a structured, evidence-limited summary from available game data.
           </p>
         </div>
         <button
@@ -54,13 +54,14 @@ export function AIGameAnalysisPanel({ request }: AIGameAnalysisPanelProps) {
             ? 'Generating analysis...'
             : analysis
               ? 'Regenerate analysis'
-              : 'Generate AI Analysis'}
+              : 'Generate Analysis'}
         </button>
       </div>
 
       {!request ? (
         <p className="mt-5 rounded-md bg-slate-50 p-4 text-sm text-slate-600">
-          Player statistics are required before analysis can be generated.
+          Analysis needs a final score, simulated score, or supported player
+          statistics. Athena will not generate claims without that evidence.
         </p>
       ) : null}
 
@@ -87,6 +88,16 @@ export function AIGameAnalysisPanel({ request }: AIGameAnalysisPanelProps) {
 function AnalysisResult({ analysis }: { analysis: AIGameAnalysisResponse }) {
   return (
     <div className="mt-6 space-y-6 border-t border-slate-200 pt-6">
+      <div className="flex flex-wrap gap-2 text-xs font-semibold">
+        <span className="rounded-full bg-cyan-100 px-3 py-1 text-cyan-900">
+          {analysis.analysis_source === 'external_provider'
+            ? 'External model analysis'
+            : 'Local deterministic analysis'}
+        </span>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
+          Based only on submitted game data
+        </span>
+      </div>
       <section aria-labelledby="ai-summary-heading">
         <h3 id="ai-summary-heading" className="text-base font-semibold text-slate-950">
           Game Summary

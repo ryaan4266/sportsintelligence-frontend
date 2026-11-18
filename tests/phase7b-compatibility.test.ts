@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildGameDetailAnalysisRequest,
+  buildLiveGameAnalysisRequest,
   getGameTeamAbbreviation,
   resolvePlayerStatTeamId,
 } from '../src/utils/gameAnalysis.ts';
 import {
   formatJerseyNumber,
+  getPlayerActivityLabel,
   getPlayerProfilePresentation,
 } from '../src/utils/playerPresentation.ts';
 import type { GameDetail, Player } from '../src/types/sports.ts';
@@ -64,7 +66,7 @@ function createGame(statTeamId: number | null, playerTeamId: number | null): Gam
   };
 }
 
-test('free-agent presentation is safe and explicit', () => {
+test('unknown affiliation presentation does not infer free-agent status', () => {
   const player: Player = {
     id: 30,
     first_name: 'Test',
@@ -76,12 +78,22 @@ test('free-agent presentation is safe and explicit', () => {
   };
 
   assert.deepEqual(getPlayerProfilePresentation(player), {
-    description: 'Free Agent · No current team',
+    description: 'No verified team association is available',
     division: 'N/A',
     eyebrow: 'G · N/A',
     jersey: 'N/A',
-    teamAbbreviation: 'Free Agent',
+    teamAbbreviation: 'Unverified',
   });
+  assert.equal(getPlayerActivityLabel(player), 'Current status unverified');
+});
+
+test('legacy active flags preserve verified-active compatibility only', () => {
+  assert.equal(getPlayerActivityLabel({ is_active: true }), 'Active status verified');
+  assert.equal(getPlayerActivityLabel({ is_active: false }), 'Current status unverified');
+  assert.equal(
+    getPlayerActivityLabel({ activity_status: 'verified_inactive' }),
+    'Inactive status verified',
+  );
 });
 
 test('null jersey numbers render without a hash-prefixed null', () => {
@@ -109,7 +121,48 @@ test('legacy stats fall back to the current player team', () => {
 
 test('missing historical and current team IDs are handled safely', () => {
   assert.equal(resolvePlayerStatTeamId(null, null), null);
-  assert.equal(buildGameDetailAnalysisRequest(createGame(null, null)), null);
+  const request = buildGameDetailAnalysisRequest(createGame(null, null));
+  assert.deepEqual(request?.player_stats, []);
+  assert.deepEqual(request?.team_stats, {
+    'Toronto Huskies': {},
+    'Vancouver Grizzlies': {},
+  });
+});
+
+test('scheduled games without scores cannot produce unsupported analysis', () => {
+  const game = createGame(null, null);
+  game.home_score = null;
+  game.away_score = null;
+  assert.equal(buildGameDetailAnalysisRequest(game), null);
+});
+
+test('simulation analysis never reuses stored game scores or box scores', () => {
+  const game = createGame(homeTeam.id, homeTeam.id);
+
+  assert.equal(buildLiveGameAnalysisRequest(game, null, [], []), null);
+
+  const request = buildLiveGameAnalysisRequest(
+    game,
+    {
+      game_id: game.id,
+      quarter: 1,
+      time_remaining: '11:42',
+      home_score: 2,
+      away_score: 0,
+      recent_event: 'Simulated basket',
+      momentum_value: 5,
+      player_stat_changes: [],
+      status: 'in_progress',
+      data_kind: 'simulation',
+      is_simulated: true,
+    },
+    [],
+    ['Simulated basket'],
+  );
+
+  assert.equal(request?.current_score.home_score, 2);
+  assert.equal(request?.current_score.away_score, 0);
+  assert.deepEqual(request?.player_stats, []);
 });
 
 test('nullable analytics leader team attribution renders safely', () => {

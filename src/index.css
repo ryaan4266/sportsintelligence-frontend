@@ -18,6 +18,11 @@ a {
   text-decoration: none;
 }
 
+:focus-visible {
+  outline: 3px solid rgb(8 145 178);
+  outline-offset: 3px;
+}
+
 @keyframes live-event-enter {
   from {
     opacity: 0;
@@ -35,6 +40,15 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
   .live-event-enter {
     animation: none;
   }

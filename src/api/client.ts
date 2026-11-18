@@ -1,7 +1,9 @@
 import axios from 'axios';
 import { getAccessToken } from '../utils/authToken';
 
-const DEFAULT_API_BASE_URL = 'http://localhost:8000';
+const DEFAULT_API_BASE_URL = import.meta.env.DEV
+  ? 'http://localhost:8000'
+  : '/api';
 
 const apiBaseUrl = normalizeApiBaseUrl(
   import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL,
@@ -28,8 +30,12 @@ apiClient.interceptors.request.use((config) => {
 
 export default apiClient;
 
-function normalizeApiBaseUrl(baseUrl: string): string {
+export function normalizeApiBaseUrl(baseUrl: string): string {
   const trimmedBaseUrl = baseUrl.trim().replace(/\/+$/, '');
+
+  if (trimmedBaseUrl.startsWith('/')) {
+    return trimmedBaseUrl || '/api';
+  }
 
   try {
     const url = new URL(trimmedBaseUrl);

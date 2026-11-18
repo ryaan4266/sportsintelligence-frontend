@@ -13,7 +13,11 @@ interface EmptyStateProps {
 
 export function LoadingState({ label = 'Loading data...' }: LoadingStateProps) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm font-medium text-slate-600 shadow-sm">
+    <div
+      role="status"
+      aria-live="polite"
+      className="rounded-lg border border-slate-200 bg-white p-6 text-sm font-medium text-slate-600 shadow-sm"
+    >
       {label}
     </div>
   );
@@ -21,7 +25,10 @@ export function LoadingState({ label = 'Loading data...' }: LoadingStateProps) {
 
 export function ErrorState({ message }: ErrorStateProps) {
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-800 shadow-sm">
+    <div
+      role="alert"
+      className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-800 shadow-sm"
+    >
       <p className="font-semibold">Unable to load data</p>
       <p className="mt-2 leading-6">{message}</p>
     </div>

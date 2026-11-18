@@ -22,18 +22,16 @@ export function buildLiveGameAnalysisRequest(
   livePlayerStats: LivePlayerStatChange[],
   recentEvents: string[],
 ): AIGameAnalysisRequest | null {
-  const snapshots = new Map(
-    createGameDetailSnapshots(game).map((player) => [
-      player.playerId,
-      player,
-    ]),
-  );
+  // A simulation is an independent fictional run. Do not seed its analysis
+  // with the stored game's real final score or historical box-score rows.
+  if (!update) return null;
+
+  const snapshots = new Map<number, PlayerStatSnapshot>();
 
   livePlayerStats.forEach((player) => {
     const team = getTeamById(game, player.team_id);
     if (!team) return;
 
-    const existingPlayer = snapshots.get(player.player_id);
     snapshots.set(player.player_id, {
       playerId: player.player_id,
       player_name: sanitizeName(player.player_name),
@@ -44,7 +42,7 @@ export function buildLiveGameAnalysisRequest(
       steals: player.steals_total,
       blocks: player.blocks_total,
       turnovers: player.turnovers_total,
-      minutes: existingPlayer?.minutes,
+      minutes: undefined,
     });
   });
 
@@ -62,7 +60,13 @@ function buildAnalysisRequest(
   update: LiveGameUpdate | null,
   recentEvents: string[] = [],
 ): AIGameAnalysisRequest | null {
-  if (snapshots.length === 0) return null;
+  if (
+    snapshots.length === 0 &&
+    !update &&
+    (game.home_score === null || game.away_score === null)
+  ) {
+    return null;
+  }
 
   const homeTeamName = getTeamLabel(game.home_team);
   const awayTeamName = getTeamLabel(game.away_team);
@@ -80,10 +84,15 @@ function buildAnalysisRequest(
       .map((event) => event.trim().slice(0, 500))
       .filter((event) => event.length > 0)
       .slice(-50),
-    team_stats: {
-      [homeTeamName]: aggregateTeamStats(playerStats, homeTeamName),
-      [awayTeamName]: aggregateTeamStats(playerStats, awayTeamName),
-    },
+    team_stats: snapshots.length > 0
+      ? {
+          [homeTeamName]: aggregateTeamStats(playerStats, homeTeamName),
+          [awayTeamName]: aggregateTeamStats(playerStats, awayTeamName),
+        }
+      : {
+          [homeTeamName]: {},
+          [awayTeamName]: {},
+        },
     player_stats: playerStats,
   };
 }

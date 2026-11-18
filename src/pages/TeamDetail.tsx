@@ -64,21 +64,44 @@ export function TeamDetail() {
           <dl className="mt-10 grid gap-4 sm:grid-cols-3">
             <StatBlock label="Conference" value={team.conference} />
             <StatBlock label="Division" value={team.division} />
-            <StatBlock label="Roster Size" value={team.players.length} />
+            <StatBlock
+              label="Verified roster size"
+              value={
+                team.roster_status === 'verified'
+                  ? team.players.length
+                  : 'Unavailable'
+              }
+            />
           </dl>
 
           <div className="mt-12">
-            <h2 className="text-xl font-semibold text-slate-950">Roster</h2>
+            <h2 className="text-xl font-semibold text-slate-950">
+              Verified Current Roster
+            </h2>
             <div className="mt-5">
-              {team.players.length === 0 ? (
+              {team.roster_status !== 'verified' ? (
                 <EmptyState
-                  title="No players found"
-                  description="This team does not have players attached in the backend response."
+                  title="Current roster unavailable"
+                  description={
+                    team.roster_note ??
+                    'The historical player catalog does not verify current roster membership for this team.'
+                  }
+                />
+              ) : team.players.length === 0 ? (
+                <EmptyState
+                  title="No verified roster entries"
+                  description="The backend has verified roster scope, but no current players were returned for this team."
                 />
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {team.players.map((player) => (
-                    <PlayerCard key={player.id} player={player} team={team} />
+                    <PlayerCard
+                      key={player.id}
+                      player={player}
+                      team={team}
+                      associationStatus="verified_current"
+                      activityStatus="verified_active"
+                    />
                   ))}
                 </div>
               )}
@@ -104,7 +127,21 @@ export function TeamDetail() {
                 description="Team analytics are not available for this team yet."
               />
             ) : null}
-            {!isAnalyticsLoading && !analyticsError && analytics ? (
+            {!isAnalyticsLoading &&
+            !analyticsError &&
+            analytics?.availability === 'unavailable' ? (
+              <EmptyState
+                title="Team analytics unavailable"
+                description={
+                  analytics.availability_reason ??
+                  'Completed games with valid scores are required before team analytics can be calculated.'
+                }
+              />
+            ) : null}
+            {!isAnalyticsLoading &&
+            !analyticsError &&
+            analytics &&
+            analytics.availability !== 'unavailable' ? (
               <AnalyticsGrid>
                 <StatCard label="Wins" value={analytics.total_wins} />
                 <StatCard label="Losses" value={analytics.total_losses} />

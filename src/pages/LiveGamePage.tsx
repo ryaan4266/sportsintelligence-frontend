@@ -76,22 +76,25 @@ export function LiveGamePage() {
   }
 
   const update = liveGame.latestUpdate;
-  const homeScore = update?.home_score ?? game.home_score ?? 0;
-  const awayScore = update?.away_score ?? game.away_score ?? 0;
+  // The simulation is a separate fictional run. Never use the stored game's
+  // real score or status as its initial state while the first update is pending.
+  const homeScore = update?.home_score ?? 0;
+  const awayScore = update?.away_score ?? 0;
 
   return (
     <DashboardShell>
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-cyan-700">
-            Live Game Center
+            Simulated Game Lab
           </p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
             {game.away_team.city} {game.away_team.name} at {game.home_team.city}{' '}
             {game.home_team.name}
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Scores, momentum, and player production update in real time.
+            A deterministic WebSocket demonstration—not a live NBA feed. All
+            scores, events, momentum, and player production below are simulated.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -108,6 +111,15 @@ export function LiveGamePage() {
         </div>
       </div>
 
+      <div
+        role="note"
+        className="mt-6 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm leading-6 text-violet-950"
+      >
+        <span className="font-semibold">Simulation data:</span> this experience
+        does not alter the historical game record and must not be interpreted as
+        an actual live score or play-by-play feed.
+      </div>
+
       <div className="sticky top-3 z-20 mt-8">
         <LiveScoreBoard
           homeTeam={game.home_team}
@@ -116,7 +128,7 @@ export function LiveGamePage() {
           awayScore={awayScore}
           quarter={update?.quarter ?? null}
           timeRemaining={update?.time_remaining ?? null}
-          gameStatus={update?.status ?? game.status}
+          gameStatus={update?.status ?? 'waiting'}
         />
       </div>
 
@@ -128,7 +140,7 @@ export function LiveGamePage() {
 
       {liveGame.connectionStatus === 'connected' && !update ? (
         <div className="mt-5 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900">
-          Connected successfully. Waiting for the first game update…
+          Connected successfully. Waiting for the first simulated update…
         </div>
       ) : null}
 

@@ -1,0 +1,16 @@
+.git
+.github
+.agents
+.codex
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+.vite
+*.log
+*.tsbuildinfo
+tests
+*.md
+Dockerfile*

@@ -75,7 +75,7 @@ export function GameDetail() {
                   className="inline-flex items-center gap-2 rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
                 >
                   <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
-                  Open live center
+                  Open simulation lab
                 </Link>
                 <Link
                   to="/games"
@@ -120,8 +120,8 @@ export function GameDetail() {
               {game.player_stats.length === 0 ? (
                 <div className="p-6">
                   <EmptyState
-                    title="No stat lines found"
-                    description="This game does not have player stats attached in the backend response."
+                    title="Detailed player statistics unavailable"
+                    description="The free data integration does not provide player box scores for this game. Final team scores may still be available; Athena does not invent player stat lines."
                   />
                 </div>
               ) : (
@@ -185,6 +185,12 @@ export function GameDetail() {
             ) : null}
             {!isAnalyticsLoading && !analyticsError && analytics ? (
               <div className="space-y-6">
+                {analytics.player_statistics_available === false ? (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+                    <span className="font-semibold">Player insights unavailable:</span>{' '}
+                    {analytics.player_statistics_note ?? 'The free data integration does not include player box scores for this game.'}
+                  </div>
+                ) : null}
                 <AnalyticsGrid columns="three">
                   <StatCard
                     label="Top Scorer"

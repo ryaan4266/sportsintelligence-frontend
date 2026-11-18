@@ -40,7 +40,32 @@ export function parseLiveGameUpdate(payload: string): LiveGameUpdate | null {
       momentum_value: parsed.momentum_value,
       player_stat_changes: playerStatChanges,
       status: parsed.status,
+      data_kind: parsed.data_kind === 'simulation' ? 'simulation' : undefined,
+      is_simulated: parsed.is_simulated === true ? true : undefined,
     };
+  } catch {
+    return null;
+  }
+}
+
+export function parseSimulationUnavailableMessage(
+  payload: string,
+  gameId: number,
+): string | null {
+  try {
+    const parsed = JSON.parse(payload) as JsonValue;
+    if (
+      !isJsonObject(parsed) ||
+      parsed.type !== 'simulation_unavailable' ||
+      parsed.data_kind !== 'simulation' ||
+      parsed.is_simulated !== true ||
+      ('game_id' in parsed && parsed.game_id !== gameId) ||
+      typeof parsed.detail !== 'string'
+    ) {
+      return null;
+    }
+
+    return parsed.detail.trim() || 'This simulation is currently unavailable.';
   } catch {
     return null;
   }
@@ -48,16 +73,27 @@ export function parseLiveGameUpdate(payload: string): LiveGameUpdate | null {
 
 export function buildLiveGameWebSocketUrl(baseUrl: string, gameId: number): string {
   const normalizedBaseUrl = baseUrl.trim().replace(/\/+$/, '');
+  const fallbackOrigin =
+    typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
 
   try {
-    const url = new URL(normalizedBaseUrl);
-    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-    url.pathname = `${url.pathname.replace(/\/+$/, '')}/ws/games/${gameId}`;
+    const url = new URL(normalizedBaseUrl || '/ws', fallbackOrigin);
+    if (url.protocol === 'https:') url.protocol = 'wss:';
+    else if (url.protocol === 'http:') url.protocol = 'ws:';
+    else if (url.protocol !== 'ws:' && url.protocol !== 'wss:') {
+      throw new Error('Unsupported WebSocket base URL protocol.');
+    }
+    const normalizedPath = url.pathname.replace(/\/+$/, '');
+    url.pathname = normalizedPath.endsWith('/ws')
+      ? `${normalizedPath}/games/${gameId}`
+      : `${normalizedPath}/ws/games/${gameId}`;
     url.search = '';
     url.hash = '';
     return url.toString();
   } catch {
-    return `ws://localhost:8000/ws/games/${gameId}`;
+    return new URL(`/ws/games/${gameId}`, fallbackOrigin)
+      .toString()
+      .replace(/^http/, 'ws');
   }
 }
 

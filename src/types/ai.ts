@@ -46,4 +46,6 @@ export interface AIGameAnalysisResponse {
   improvement_areas: [string, string, string];
   standout_player: string;
   prediction: string;
+  analysis_source?: 'local_deterministic' | 'external_provider';
+  evidence_scope?: 'client_supplied_game_data';
 }

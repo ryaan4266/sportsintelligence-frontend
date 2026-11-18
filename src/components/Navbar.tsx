@@ -5,7 +5,7 @@ const navigationItems = [
   { label: 'Home', to: '/' },
   { label: 'Teams', to: '/teams' },
   { label: 'Players', to: '/players' },
-  { label: 'Games', to: '/games' },
+  { label: 'Game Centre', to: '/games' },
 ];
 
 const getNavLinkClassName = ({ isActive }: { isActive: boolean }) =>
@@ -27,7 +27,7 @@ export function Navbar() {
 
   return (
     <header className="border-b border-slate-200 bg-white">
-      <nav className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <nav className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <NavLink
           to="/"
           className="text-lg font-semibold tracking-tight text-slate-950"

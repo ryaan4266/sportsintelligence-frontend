@@ -6,9 +6,17 @@ import type {
   MomentumPoint,
   UseLiveGameOptions,
 } from '../types/liveGame';
-import { buildLiveGameWebSocketUrl, parseLiveGameUpdate } from '../utils/liveGame';
+import {
+  buildLiveGameWebSocketUrl,
+  parseLiveGameUpdate,
+  parseSimulationUnavailableMessage,
+} from '../utils/liveGame';
 
-const DEFAULT_API_BASE_URL = 'http://localhost:8000';
+const DEFAULT_WEBSOCKET_BASE_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_WS_BASE_URL ??
+    import.meta.env.VITE_API_BASE_URL ??
+    'http://localhost:8000')
+  : (import.meta.env.VITE_WS_BASE_URL ?? '/ws');
 const MAXIMUM_MOMENTUM_POINTS = 30;
 const MAXIMUM_RECENT_EVENTS = 50;
 
@@ -30,7 +38,7 @@ export function useLiveGame(
 ): LiveGameState {
   const {
     enabled = true,
-    baseUrl = import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL,
+    baseUrl = DEFAULT_WEBSOCKET_BASE_URL,
     initialRetryDelayMs = 1000,
     maximumRetryDelayMs = 30000,
     maximumRetries = 8,
@@ -45,6 +53,7 @@ export function useLiveGame(
   const retryCountRef = useRef(0);
   const sequenceRef = useRef(0);
   const playerStatsRef = useRef(new Map<number, LivePlayerStatChange>());
+  const simulationUnavailableRef = useRef(false);
   const webSocketUrl = useMemo(
     () => buildLiveGameWebSocketUrl(baseUrl, gameId),
     [baseUrl, gameId],
@@ -125,6 +134,16 @@ export function useLiveGame(
           return;
         }
 
+        const unavailableMessage = parseSimulationUnavailableMessage(
+          event.data,
+          gameId,
+        );
+        if (unavailableMessage) {
+          simulationUnavailableRef.current = true;
+          updateConnectionStatus('disconnected', unavailableMessage);
+          return;
+        }
+
         const update = parseLiveGameUpdate(event.data);
         if (!update || update.game_id !== gameId) {
           setState((currentState) => ({
@@ -184,6 +203,10 @@ export function useLiveGame(
           return;
         }
 
+        if (simulationUnavailableRef.current) {
+          return;
+        }
+
         if (event.code === 1008) {
           updateConnectionStatus(
             'error',
@@ -202,6 +225,7 @@ export function useLiveGame(
     retryCountRef.current = 0;
     sequenceRef.current = 0;
     playerStatsRef.current.clear();
+    simulationUnavailableRef.current = false;
     setState({
       ...initialState,
       connectionStatus: enabled ? 'connecting' : 'disconnected',

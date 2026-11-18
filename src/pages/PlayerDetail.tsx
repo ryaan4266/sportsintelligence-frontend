@@ -8,7 +8,11 @@ import { StatBlock } from '../components/StatBlock';
 import { EmptyState, ErrorState, LoadingState } from '../components/status/RequestStates';
 import { useApiResource } from '../hooks/useApiResource';
 import { formatDecimal } from '../utils/formatters';
-import { getPlayerProfilePresentation } from '../utils/playerPresentation';
+import {
+  getPlayerActivityLabel,
+  getPlayerProfilePresentation,
+  getPlayerTeamLabel,
+} from '../utils/playerPresentation';
 
 export function PlayerDetail() {
   const { playerId } = useParams();
@@ -69,7 +73,7 @@ export function PlayerDetail() {
               value={getPlayerProfilePresentation(player).jersey}
             />
             <StatBlock
-              label="Team"
+              label="Team association"
               value={getPlayerProfilePresentation(player).teamAbbreviation}
             />
             <StatBlock
@@ -78,25 +82,37 @@ export function PlayerDetail() {
             />
           </dl>
 
+          <div className="mt-5 flex flex-wrap gap-2 text-sm">
+            <span className="rounded-full bg-amber-100 px-3 py-1 font-semibold text-amber-900">
+              {getPlayerActivityLabel(player)}
+            </span>
+            <span className="rounded-full bg-slate-200 px-3 py-1 font-semibold text-slate-700">
+              {getPlayerTeamLabel(player)}
+            </span>
+          </div>
+
           <div className="mt-12 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-950">Team Context</h2>
+            <h2 className="text-xl font-semibold text-slate-950">Team Association</h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">
               {player.team ? (
                 <>
-                  {player.first_name} {player.last_name} plays for the{' '}
+                  The provider catalog associates {player.first_name}{' '}
+                  {player.last_name} with the{' '}
                   <Link
                     to={`/teams/${player.team.id}`}
                     className="font-semibold text-cyan-700 hover:text-cyan-800"
                   >
                     {player.team.city} {player.team.name}
                   </Link>
-                  , competing in the {player.team.conference} Conference and{' '}
-                  {player.team.division} Division.
+                  . This association is{' '}
+                  {player.team_affiliation_status === 'verified_current'
+                    ? 'verified as current.'
+                    : 'historical or unverified and should not be read as a current roster assignment.'}
                 </>
               ) : (
                 <>
-                  {player.first_name} {player.last_name} is a free agent with no
-                  current team assignment.
+                  No verified team association is available for {player.first_name}{' '}
+                  {player.last_name}. This does not establish free-agent status.
                 </>
               )}
             </p>
@@ -121,7 +137,24 @@ export function PlayerDetail() {
                 description="Player analytics are not available for this player yet."
               />
             ) : null}
-            {!isAnalyticsLoading && !analyticsError && analytics ? (
+            {!isAnalyticsLoading &&
+            !analyticsError &&
+            analytics &&
+            (analytics.availability === 'unavailable' ||
+              analytics.games_played === 0) ? (
+              <EmptyState
+                title="Detailed player statistics unavailable"
+                description={
+                  analytics.availability_reason ??
+                  'The verified free data integration does not provide player box scores for this record. Athena does not substitute invented zeroes.'
+                }
+              />
+            ) : null}
+            {!isAnalyticsLoading &&
+            !analyticsError &&
+            analytics &&
+            analytics.availability !== 'unavailable' &&
+            analytics.games_played > 0 ? (
               <div className="space-y-6">
                 <AnalyticsGrid columns="four">
                   <StatCard

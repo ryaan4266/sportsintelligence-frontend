@@ -105,14 +105,14 @@ export function PlayersView({
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow="Historical Player Catalog"
-        title="NBA Player Database"
-        description="Search provider-backed NBA player records. Team associations may be historical, and current activity is shown only when verified."
+        eyebrow="Player Directory Foundation"
+        title="Player Database"
+        description="Reusable player search, filtering, and pagination retained for adaptation to verified NCAA data."
       />
 
       <p className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
-        This catalog is not a current-roster directory. “Unverified” does not mean
-        retired or inactive.
+        This retained legacy catalog is not currently exposed in application
+        navigation. “Unverified” does not mean retired or inactive.
       </p>
 
       <div className="mt-8 grid gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.4fr)]">

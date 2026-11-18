@@ -7,46 +7,14 @@ import { LoadingState } from './components/status/RequestStates';
 const Account = lazy(() =>
   import('./pages/Account').then(({ Account }) => ({ default: Account })),
 );
-const GameDetail = lazy(() =>
-  import('./pages/GameDetail').then(({ GameDetail }) => ({ default: GameDetail })),
-);
-const Games = lazy(() =>
-  import('./pages/Games').then(({ Games }) => ({ default: Games })),
-);
 const Home = lazy(() =>
   import('./pages/Home').then(({ Home }) => ({ default: Home })),
-);
-const LiveGamePage = lazy(() =>
-  import('./pages/LiveGamePage').then(({ LiveGamePage }) => ({
-    default: LiveGamePage,
-  })),
-);
-const ProviderGameDetail = lazy(() =>
-  import('./pages/ProviderGameDetail').then(({ ProviderGameDetail }) => ({
-    default: ProviderGameDetail,
-  })),
 );
 const Login = lazy(() =>
   import('./pages/Login').then(({ Login }) => ({ default: Login })),
 );
-const PlayerDetail = lazy(() =>
-  import('./pages/PlayerDetail').then(({ PlayerDetail }) => ({
-    default: PlayerDetail,
-  })),
-);
-const Players = lazy(() =>
-  import('./pages/Players').then(({ Players }) => ({ default: Players })),
-);
 const Register = lazy(() =>
   import('./pages/Register').then(({ Register }) => ({ default: Register })),
-);
-const TeamDetail = lazy(() =>
-  import('./pages/TeamDetail').then(({ TeamDetail }) => ({
-    default: TeamDetail,
-  })),
-);
-const Teams = lazy(() =>
-  import('./pages/Teams').then(({ Teams }) => ({ default: Teams })),
 );
 
 export function App() {
@@ -69,14 +37,6 @@ export function App() {
         >
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/teams" element={<Teams />} />
-            <Route path="/teams/:teamId" element={<TeamDetail />} />
-            <Route path="/players" element={<Players />} />
-            <Route path="/players/:playerId" element={<PlayerDetail />} />
-            <Route path="/games" element={<Games />} />
-            <Route path="/games/provider/:providerGameId" element={<ProviderGameDetail />} />
-            <Route path="/games/:gameId/live" element={<LiveGamePage />} />
-            <Route path="/games/:gameId" element={<GameDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route element={<ProtectedRoute />}>

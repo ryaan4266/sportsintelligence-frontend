@@ -1,13 +1,10 @@
 import { Link, Navigate, useParams } from 'react-router';
-import { getTeam, getTeamAnalytics } from '../api/sports';
-import { AnalyticsGrid } from '../components/analytics/AnalyticsGrid';
-import { StatCard } from '../components/analytics/StatCard';
+import { getTeam } from '../api/sports';
 import { PageHeader } from '../components/PageHeader';
 import { StatBlock } from '../components/StatBlock';
 import { PlayerCard } from '../components/cards/PlayerCard';
 import { EmptyState, ErrorState, LoadingState } from '../components/status/RequestStates';
 import { useApiResource } from '../hooks/useApiResource';
-import { formatPercentage, formatStatValue } from '../utils/formatters';
 
 export function TeamDetail() {
   const { teamId } = useParams();
@@ -25,18 +22,6 @@ export function TeamDetail() {
         : Promise.reject(new Error('Invalid team id.')),
     [hasValidTeamId, parsedTeamId],
   );
-  const {
-    data: analytics,
-    error: analyticsError,
-    isLoading: isAnalyticsLoading,
-  } = useApiResource(
-    () =>
-      hasValidTeamId
-        ? getTeamAnalytics(parsedTeamId)
-        : Promise.reject(new Error('Invalid team id.')),
-    [hasValidTeamId, parsedTeamId],
-  );
-
   if (!hasValidTeamId) {
     return <Navigate to="/teams" replace />;
   }
@@ -108,62 +93,6 @@ export function TeamDetail() {
             </div>
           </div>
 
-          <div className="mt-12">
-            <div className="mb-5">
-              <p className="text-sm font-semibold uppercase tracking-wide text-cyan-700">
-                Analytics
-              </p>
-              <h2 className="mt-2 text-xl font-semibold text-slate-950">
-                Team Performance
-              </h2>
-            </div>
-            {isAnalyticsLoading ? (
-              <LoadingState label="Loading team analytics..." />
-            ) : null}
-            {analyticsError ? <ErrorState message={analyticsError} /> : null}
-            {!isAnalyticsLoading && !analyticsError && !analytics ? (
-              <EmptyState
-                title="No analytics found"
-                description="Team analytics are not available for this team yet."
-              />
-            ) : null}
-            {!isAnalyticsLoading &&
-            !analyticsError &&
-            analytics?.availability === 'unavailable' ? (
-              <EmptyState
-                title="Team analytics unavailable"
-                description={
-                  analytics.availability_reason ??
-                  'Completed games with valid scores are required before team analytics can be calculated.'
-                }
-              />
-            ) : null}
-            {!isAnalyticsLoading &&
-            !analyticsError &&
-            analytics &&
-            analytics.availability !== 'unavailable' ? (
-              <AnalyticsGrid>
-                <StatCard label="Wins" value={analytics.total_wins} />
-                <StatCard label="Losses" value={analytics.total_losses} />
-                <StatCard
-                  label="Win Percentage"
-                  value={formatPercentage(analytics.win_percentage)}
-                />
-                <StatCard
-                  label="Avg Points Scored"
-                  value={formatStatValue(analytics.average_points_scored)}
-                />
-                <StatCard
-                  label="Avg Points Allowed"
-                  value={formatStatValue(analytics.average_points_allowed)}
-                />
-                <StatCard
-                  label="Point Differential"
-                  value={formatStatValue(analytics.average_point_differential)}
-                />
-              </AnalyticsGrid>
-            ) : null}
-          </div>
         </div>
       ) : null}
     </section>

@@ -21,7 +21,7 @@ export function Teams() {
         {!isLoading && !error && teams?.length === 0 ? (
           <EmptyState
             title="No teams found"
-            description="No NBA franchises are available in the local dataset yet. Import provider data to populate the directory."
+            description="No teams are available in the local dataset yet."
           />
         ) : null}
         {!isLoading && !error && teams && teams.length > 0 ? (

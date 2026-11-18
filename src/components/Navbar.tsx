@@ -3,9 +3,6 @@ import { useAuth } from '../contexts/AuthContext';
 
 const navigationItems = [
   { label: 'Home', to: '/' },
-  { label: 'Teams', to: '/teams' },
-  { label: 'Players', to: '/players' },
-  { label: 'Game Centre', to: '/games' },
 ];
 
 const getNavLinkClassName = ({ isActive }: { isActive: boolean }) =>
@@ -32,7 +29,7 @@ export function Navbar() {
           to="/"
           className="text-lg font-semibold tracking-tight text-slate-950"
         >
-          Athena Sports Intelligence
+          Athena Hidden Gems
         </NavLink>
 
         <div className="flex flex-wrap gap-2">

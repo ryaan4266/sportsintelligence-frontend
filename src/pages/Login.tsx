@@ -56,7 +56,7 @@ export function Login() {
           Sign in
         </h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          Access your Athena account without interrupting the public sports experience.
+          Access your Athena account and protected player-discovery workspace.
         </p>
 
         {locationState.registrationSucceeded ? (

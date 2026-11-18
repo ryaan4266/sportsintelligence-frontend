@@ -1,8 +1,8 @@
 # Athena Hidden Gems Frontend
 
-React and TypeScript foundation for Athena's NCAA Hidden Gems transition. Phase 0C
-uses a temporary homepage and preserves authentication while retired NBA game,
-simulation, and analysis experiences remain unavailable.
+React and TypeScript foundation for Athena's NCAA Hidden Gems player-discovery
+experience. Phase 0D establishes the product identity, navigation, methodology,
+and data-ready page layouts without presenting unverified NCAA information.
 
 ## Preserved foundation
 
@@ -12,8 +12,10 @@ simulation, and analysis experiences remain unavailable.
 - Reusable statistical cards and `PlayerTrendChart`
 - Vite, TypeScript, Tailwind, nginx, Docker, and automated test infrastructure
 
-Player and team directory source is retained for later NCAA adaptation but is not
-registered in public navigation during this cleanup milestone.
+Current routes include the homepage, rankings, player explorer, comparison,
+methodology, protected watchlist, authentication, and protected account pages.
+Data-dependent views explicitly remain unavailable until a source and analytical
+method have been verified.
 
 ## Local setup
 

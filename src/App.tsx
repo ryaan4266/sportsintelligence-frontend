@@ -3,12 +3,32 @@ import { Navigate, Route, Routes } from 'react-router';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingState } from './components/status/RequestStates';
+import { ROUTES } from './routes';
 
 const Account = lazy(() =>
   import('./pages/Account').then(({ Account }) => ({ default: Account })),
 );
 const Home = lazy(() =>
   import('./pages/Home').then(({ Home }) => ({ default: Home })),
+);
+const Rankings = lazy(() =>
+  import('./pages/Rankings').then(({ Rankings }) => ({ default: Rankings })),
+);
+const PlayerExplorer = lazy(() =>
+  import('./pages/PlayerExplorer').then(({ PlayerExplorer }) => ({
+    default: PlayerExplorer,
+  })),
+);
+const Compare = lazy(() =>
+  import('./pages/Compare').then(({ Compare }) => ({ default: Compare })),
+);
+const Watchlist = lazy(() =>
+  import('./pages/Watchlist').then(({ Watchlist }) => ({ default: Watchlist })),
+);
+const Methodology = lazy(() =>
+  import('./pages/Methodology').then(({ Methodology }) => ({
+    default: Methodology,
+  })),
 );
 const Login = lazy(() =>
   import('./pages/Login').then(({ Login }) => ({ default: Login })),
@@ -36,13 +56,18 @@ export function App() {
           }
         >
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path={ROUTES.home} element={<Home />} />
+            <Route path={ROUTES.rankings} element={<Rankings />} />
+            <Route path={ROUTES.players} element={<PlayerExplorer />} />
+            <Route path={ROUTES.compare} element={<Compare />} />
+            <Route path={ROUTES.methodology} element={<Methodology />} />
+            <Route path={ROUTES.login} element={<Login />} />
+            <Route path={ROUTES.register} element={<Register />} />
             <Route element={<ProtectedRoute />}>
-              <Route path="/account" element={<Account />} />
+              <Route path={ROUTES.watchlist} element={<Watchlist />} />
+              <Route path={ROUTES.account} element={<Account />} />
             </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
           </Routes>
         </Suspense>
       </main>

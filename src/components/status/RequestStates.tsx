@@ -11,6 +11,11 @@ interface EmptyStateProps {
   description: string;
 }
 
+interface UnavailableStateProps {
+  title?: string;
+  description: string;
+}
+
 export function LoadingState({ label = 'Loading data...' }: LoadingStateProps) {
   return (
     <div
@@ -40,6 +45,21 @@ export function EmptyState({ title, description }: EmptyStateProps) {
     <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
       <h2 className="text-lg font-semibold text-slate-950">{title}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+    </div>
+  );
+}
+
+export function UnavailableState({
+  title = 'Data unavailable',
+  description,
+}: UnavailableStateProps) {
+  return (
+    <div
+      role="status"
+      className="rounded-lg border border-amber-200 bg-amber-50 p-6 text-amber-950 shadow-sm"
+    >
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="mt-2 text-sm leading-6 text-amber-900">{description}</p>
     </div>
   );
 }

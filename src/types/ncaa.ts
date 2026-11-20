@@ -170,3 +170,41 @@ export interface NcaaPlayerProfileBundle {
   seasons: NcaaPlayerDetail[];
   historyStatus: 'available' | 'not_found' | 'error';
 }
+
+export interface NcaaMethodologyComponent {
+  key: string;
+  label: string;
+  weight: number;
+  direction: 'higher' | 'lower';
+}
+
+export interface NcaaEligibilityThreshold {
+  season: number;
+  minimum_games: number;
+  minimum_minutes: number;
+  status: NcaaSeasonStatus;
+}
+
+export interface NcaaAvailableSeason {
+  season: number;
+  label: string;
+  is_current: boolean;
+  status: NcaaSeasonStatus;
+  data_cutoff: string | null;
+}
+
+export interface NcaaMethodologyResponse {
+  methodology_version: string;
+  components: NcaaMethodologyComponent[];
+  minute_stabilization: number;
+  shooting_possession_stabilization: number;
+  global_percentile_weight: number;
+  position_percentile_weight: number;
+  percentile_population: string;
+  tie_breaking: string;
+  eligibility: NcaaEligibilityThreshold[];
+  available_seasons: NcaaAvailableSeason[];
+  hidden_gem_impact_percentile: number;
+  hidden_gem_conference_percentile: number;
+  ap_visibility_disclaimer: string;
+}

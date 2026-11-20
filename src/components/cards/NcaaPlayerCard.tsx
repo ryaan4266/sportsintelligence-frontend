@@ -10,12 +10,17 @@ import {
 
 interface NcaaPlayerCardProps {
   player: NcaaPlayerDiscovery;
+  returnTo?: string;
 }
 
-export function NcaaPlayerCard({ player }: NcaaPlayerCardProps) {
+export function NcaaPlayerCard({ player, returnTo }: NcaaPlayerCardProps) {
   return (
     <Link
-      to={getNcaaPlayerProfilePath(player.athlete_id, player.season as 2026 | 2027)}
+      to={getNcaaPlayerProfilePath(
+        player.athlete_id,
+        player.season as 2026 | 2027,
+        returnTo,
+      )}
       className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md focus-visible:border-cyan-500"
       aria-label={`View ${player.display_name}'s ${player.season} profile`}
     >

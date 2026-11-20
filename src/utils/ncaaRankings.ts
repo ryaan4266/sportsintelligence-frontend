@@ -89,3 +89,42 @@ export function getPreviousRankingOffset(offset: number): number {
 export function getNextRankingOffset(offset: number): number {
   return offset + NCAA_RANKINGS_PAGE_SIZE;
 }
+
+export function getNcaaRankingControlsFromSearchParams(
+  searchParams: URLSearchParams,
+): NcaaRankingControlsState {
+  return {
+    season: searchParams.get('season') === '2026' ? 2026 : 2027,
+    hiddenGemsOnly: searchParams.get('hidden_gems') === 'true',
+    conference: (searchParams.get('conference') ?? '').trim().slice(0, 30),
+    position: parsePosition(searchParams.get('position')),
+    offset: parseOffset(searchParams.get('offset'), NCAA_RANKINGS_PAGE_SIZE),
+  };
+}
+
+export function getNcaaRankingSearchParams(
+  controls: NcaaRankingControlsState,
+): URLSearchParams {
+  const params = new URLSearchParams({ season: String(controls.season) });
+  if (controls.hiddenGemsOnly) params.set('hidden_gems', 'true');
+  if (controls.conference) params.set('conference', controls.conference);
+  if (controls.position) params.set('position', controls.position);
+  if (controls.offset > 0) params.set('offset', String(controls.offset));
+  return params;
+}
+
+function parsePosition(value: string | null): NcaaPositionGroup | undefined {
+  return value === 'Guard' ||
+    value === 'Forward' ||
+    value === 'Center' ||
+    value === 'Unknown'
+    ? value
+    : undefined;
+}
+
+function parseOffset(value: string | null, pageSize: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0
+    ? Math.floor(parsed / pageSize) * pageSize
+    : 0;
+}

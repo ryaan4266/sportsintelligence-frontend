@@ -1,6 +1,7 @@
 import axios from 'axios';
 import apiClient from './client';
 import type {
+  NcaaMethodologyResponse,
   NcaaPlayerDetail,
   NcaaPlayerDiscoveryResponse,
   NcaaPlayerProfileBundle,
@@ -126,4 +127,14 @@ export async function getNcaaPlayerProfileBundle(
           ? 'not_found'
           : 'error',
   };
+}
+
+export async function getNcaaMethodology(
+  signal?: AbortSignal,
+): Promise<NcaaMethodologyResponse> {
+  const response = await apiClient.get<NcaaMethodologyResponse>(
+    '/ncaa/methodology',
+    { signal },
+  );
+  return response.data;
 }

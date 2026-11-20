@@ -1,10 +1,10 @@
 import {
   useEffect,
   useMemo,
-  useReducer,
   useState,
   type FormEvent,
 } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import { getNcaaPlayers } from '../api/ncaa';
 import { PageHeader } from '../components/PageHeader';
 import { NcaaPlayerCard } from '../components/cards/NcaaPlayerCard';
@@ -20,10 +20,12 @@ import type {
   NcaaSeason,
 } from '../types/ncaa';
 import {
-  initialNcaaPlayerControls,
+  getNcaaPlayerControlsFromSearchParams,
+  getNcaaPlayerSearchParams,
   NCAA_PLAYER_PAGE_SIZE,
   NCAA_PLAYER_SEARCH_DEBOUNCE_MS,
   ncaaPlayerControlsReducer,
+  type NcaaPlayerControlsAction,
   type NcaaPlayerControlsState,
 } from '../utils/ncaaPlayers';
 
@@ -35,12 +37,27 @@ const POSITION_OPTIONS: NcaaPositionGroup[] = [
 ];
 
 export function PlayerExplorer() {
-  const [controls, dispatch] = useReducer(
-    ncaaPlayerControlsReducer,
-    initialNcaaPlayerControls,
+  const [searchParams, setSearchParams] = useSearchParams();
+  const controls = useMemo(
+    () => getNcaaPlayerControlsFromSearchParams(searchParams),
+    [searchParams],
   );
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [conferenceDraft, setConferenceDraft] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState(controls.search.trim());
+  const [conferenceDraft, setConferenceDraft] = useState(controls.conference);
+
+  function updateControls(
+    action: NcaaPlayerControlsAction,
+    options: { replace?: boolean } = {},
+  ) {
+    setSearchParams(
+      getNcaaPlayerSearchParams(ncaaPlayerControlsReducer(controls, action)),
+      options,
+    );
+  }
+
+  useEffect(() => {
+    setConferenceDraft(controls.conference);
+  }, [controls.conference]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -72,17 +89,17 @@ export function PlayerExplorer() {
 
   function handleSeasonChange(season: NcaaSeason) {
     setConferenceDraft('');
-    dispatch({ type: 'seasonChanged', season });
+    updateControls({ type: 'seasonChanged', season });
   }
 
   function handleConferenceSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    dispatch({ type: 'conferenceChanged', conference: conferenceDraft });
+    updateControls({ type: 'conferenceChanged', conference: conferenceDraft });
   }
 
   function clearFilters() {
     setConferenceDraft('');
-    dispatch({ type: 'filtersCleared' });
+    updateControls({ type: 'filtersCleared' });
   }
 
   return (
@@ -93,13 +110,15 @@ export function PlayerExplorer() {
       controls={controls}
       conferenceDraft={conferenceDraft}
       onSeasonChange={handleSeasonChange}
-      onSearchChange={(search) => dispatch({ type: 'searchChanged', search })}
+      onSearchChange={(search) =>
+        updateControls({ type: 'searchChanged', search }, { replace: true })
+      }
       onConferenceDraftChange={setConferenceDraft}
       onConferenceSubmit={handleConferenceSubmit}
       onPositionChange={(position) =>
-        dispatch({ type: 'positionChanged', position })
+        updateControls({ type: 'positionChanged', position })
       }
-      onPageChange={(offset) => dispatch({ type: 'pageChanged', offset })}
+      onPageChange={(offset) => updateControls({ type: 'pageChanged', offset })}
       onClearFilters={clearFilters}
       onRetry={retry}
     />
@@ -137,6 +156,11 @@ export function PlayerExplorerView({
   onClearFilters,
   onRetry,
 }: PlayerExplorerViewProps) {
+  const location = useLocation();
+  const returnTo =
+    location.pathname === '/players'
+      ? `${location.pathname}${location.search}`
+      : undefined;
   const conferenceSuggestions = useMemo(
     () =>
       Array.from(
@@ -317,7 +341,11 @@ export function PlayerExplorerView({
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {data.items.map((player) => (
-                  <NcaaPlayerCard key={player.athlete_id} player={player} />
+                  <NcaaPlayerCard
+                    key={player.athlete_id}
+                    player={player}
+                    returnTo={returnTo}
+                  />
                 ))}
               </div>
             )}

@@ -26,6 +26,7 @@ import {
   getPlayerConferenceNames,
   getPlayerPositionLabel,
   getPlayerTeamNames,
+  getSafeDiscoveryReturnPath,
   parseNcaaSeason,
 } from '../utils/ncaaPlayers';
 
@@ -37,8 +38,14 @@ export function PlayerDetail() {
     Number.isInteger(parsedAthleteId) && parsedAthleteId > 0;
   const requestedSeason = parseNcaaSeason(searchParams.get('season'));
   const selectedSeason = requestedSeason ?? 2027;
+  const returnPath = getSafeDiscoveryReturnPath(searchParams.get('from'));
   const hasValidSeason =
     searchParams.get('season') === null || requestedSeason !== null;
+  const routeError = !isValidAthleteId
+    ? 'Athlete ID must be a positive integer.'
+    : !hasValidSeason
+      ? 'Season must be 2026 or 2027.'
+      : null;
 
   const { data, error, isLoading, retry } = useApiResource(
     (signal) => {
@@ -60,10 +67,16 @@ export function PlayerDetail() {
   return (
     <PlayerProfileView
       bundle={data}
-      error={error}
+      error={routeError ?? error}
       isLoading={isLoading}
       selectedSeason={selectedSeason}
-      onSeasonChange={(season) => setSearchParams({ season: String(season) })}
+      returnPath={returnPath}
+      onSeasonChange={(season) =>
+        setSearchParams({
+          season: String(season),
+          ...(returnPath ? { from: returnPath } : {}),
+        })
+      }
       onRetry={retry}
     />
   );
@@ -74,6 +87,7 @@ interface PlayerProfileViewProps {
   error: string | null;
   isLoading: boolean;
   selectedSeason: NcaaSeason;
+  returnPath: string | null;
   onSeasonChange: (season: NcaaSeason) => void;
   onRetry: () => void;
 }
@@ -83,10 +97,17 @@ export function PlayerProfileView({
   error,
   isLoading,
   selectedSeason,
+  returnPath,
   onSeasonChange,
   onRetry,
 }: PlayerProfileViewProps) {
   const player = bundle?.selected ?? null;
+  const rankingsPath = returnPath?.startsWith('/rankings')
+    ? returnPath
+    : `/rankings?season=${selectedSeason}`;
+  const explorerPath = returnPath?.startsWith('/players')
+    ? returnPath
+    : `/players?season=${selectedSeason}`;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -103,10 +124,10 @@ export function PlayerProfileView({
               Retry profile
             </button>
             <Link
-              to="/players"
+              to={returnPath ?? `/players?season=${selectedSeason}`}
               className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
             >
-              Return to Player Explorer
+              Return to discovery
             </Link>
           </div>
         </div>
@@ -121,16 +142,20 @@ export function PlayerProfileView({
             actions={
               <div className="flex flex-wrap gap-2">
                 <Link
-                  to="/players"
+                  to={explorerPath}
                   className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                 >
-                  Player Explorer
+                  {returnPath?.startsWith('/players')
+                    ? 'Back to Player Explorer'
+                    : 'Player Explorer'}
                 </Link>
                 <Link
-                  to="/rankings"
+                  to={rankingsPath}
                   className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                 >
-                  Rankings
+                  {returnPath?.startsWith('/rankings')
+                    ? 'Back to Rankings'
+                    : 'Rankings'}
                 </Link>
               </div>
             }
@@ -164,7 +189,11 @@ export function PlayerProfileView({
             </p>
           ) : null}
 
-          <PlayerInformation player={player} bundle={bundle} />
+          <PlayerInformation
+            player={player}
+            bundle={bundle}
+            returnPath={returnPath}
+          />
           <SeasonStatistics player={player} />
           <ImpactScore player={player} />
           <HiddenGemClassification player={player} />
@@ -182,9 +211,11 @@ export function PlayerProfileView({
 function PlayerInformation({
   player,
   bundle,
+  returnPath,
 }: {
   player: NcaaPlayerDetail;
   bundle: NcaaPlayerProfileBundle;
+  returnPath: string | null;
 }) {
   return (
     <section className="mt-10" aria-labelledby="player-information-heading">
@@ -248,6 +279,7 @@ function PlayerInformation({
               to={getNcaaPlayerProfilePath(
                 player.athlete_id,
                 season.season as NcaaSeason,
+                returnPath ?? undefined,
               )}
               className="rounded-lg border border-slate-200 bg-white p-4 transition hover:border-cyan-300"
             >

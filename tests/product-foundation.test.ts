@@ -50,7 +50,7 @@ const pageCases = [
   [ROUTES.players, '/src/pages/PlayerExplorer.tsx', 'PlayerExplorer', 'Player Explorer'],
   [ROUTES.compare, '/src/pages/Compare.tsx', 'Compare', 'Player Comparison'],
   [ROUTES.watchlist, '/src/pages/Watchlist.tsx', 'Watchlist', 'Watchlist'],
-  [ROUTES.methodology, '/src/pages/Methodology.tsx', 'Methodology', 'Planned Scouting Methodology'],
+  [ROUTES.methodology, '/src/pages/Methodology.tsx', 'Methodology', 'Athena Impact Score Methodology'],
 ] as const;
 
 for (const [route, modulePath, exportName, expectedHeading] of pageCases) {

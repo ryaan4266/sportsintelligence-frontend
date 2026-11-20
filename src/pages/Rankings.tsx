@@ -1,5 +1,5 @@
-import { useMemo, useReducer, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { getNcaaRankings } from '../api/ncaa';
 import { PageHeader } from '../components/PageHeader';
 import {
@@ -17,14 +17,16 @@ import type {
 import { formatDecimal, formatStatValue } from '../utils/formatters';
 import {
   formatImpactScore,
+  getNcaaRankingControlsFromSearchParams,
+  getNcaaRankingSearchParams,
   getNextRankingOffset,
   getPreviousRankingOffset,
   getRankingConferenceLabel,
   getRankingPositionLabel,
   getRankingTeamLabel,
-  initialNcaaRankingControls,
   NCAA_RANKINGS_PAGE_SIZE,
   ncaaRankingControlsReducer,
+  type NcaaRankingControlsAction,
   type NcaaRankingControlsState,
 } from '../utils/ncaaRankings';
 import { getNcaaPlayerProfilePath } from '../utils/ncaaPlayers';
@@ -37,11 +39,23 @@ const POSITION_OPTIONS: NcaaPositionGroup[] = [
 ];
 
 export function Rankings() {
-  const [controls, dispatch] = useReducer(
-    ncaaRankingControlsReducer,
-    initialNcaaRankingControls,
+  const [searchParams, setSearchParams] = useSearchParams();
+  const controls = useMemo(
+    () => getNcaaRankingControlsFromSearchParams(searchParams),
+    [searchParams],
   );
-  const [conferenceDraft, setConferenceDraft] = useState('');
+  const [conferenceDraft, setConferenceDraft] = useState(controls.conference);
+
+  useEffect(() => {
+    setConferenceDraft(controls.conference);
+  }, [controls.conference]);
+
+  function updateControls(action: NcaaRankingControlsAction) {
+    setSearchParams(
+      getNcaaRankingSearchParams(ncaaRankingControlsReducer(controls, action)),
+    );
+  }
+
   const { data, error, isLoading, retry } = useApiResource(
     (signal) =>
       getNcaaRankings({
@@ -65,17 +79,17 @@ export function Rankings() {
 
   function handleSeasonChange(season: NcaaSeason) {
     setConferenceDraft('');
-    dispatch({ type: 'seasonChanged', season });
+    updateControls({ type: 'seasonChanged', season });
   }
 
   function handleConferenceSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    dispatch({ type: 'conferenceChanged', conference: conferenceDraft });
+    updateControls({ type: 'conferenceChanged', conference: conferenceDraft });
   }
 
   function clearFilters() {
     setConferenceDraft('');
-    dispatch({ type: 'filtersCleared' });
+    updateControls({ type: 'filtersCleared' });
   }
 
   return (
@@ -87,14 +101,14 @@ export function Rankings() {
       conferenceDraft={conferenceDraft}
       onSeasonChange={handleSeasonChange}
       onHiddenGemsChange={(hiddenGemsOnly) =>
-        dispatch({ type: 'hiddenGemsChanged', hiddenGemsOnly })
+        updateControls({ type: 'hiddenGemsChanged', hiddenGemsOnly })
       }
       onConferenceDraftChange={setConferenceDraft}
       onConferenceSubmit={handleConferenceSubmit}
       onPositionChange={(position) =>
-        dispatch({ type: 'positionChanged', position })
+        updateControls({ type: 'positionChanged', position })
       }
-      onPageChange={(offset) => dispatch({ type: 'pageChanged', offset })}
+      onPageChange={(offset) => updateControls({ type: 'pageChanged', offset })}
       onClearFilters={clearFilters}
       onRetry={retry}
     />
@@ -132,6 +146,11 @@ export function RankingsView({
   onClearFilters,
   onRetry,
 }: RankingsViewProps) {
+  const location = useLocation();
+  const returnTo =
+    location.pathname === '/rankings'
+      ? `${location.pathname}${location.search}`
+      : undefined;
   const conferenceSuggestions = useMemo(
     () =>
       Array.from(
@@ -338,7 +357,7 @@ export function RankingsView({
                 description="No eligible players match the selected season and filters. Adjust or clear the filters to continue."
               />
             ) : (
-              <RankingsResults players={data.items} />
+              <RankingsResults players={data.items} returnTo={returnTo} />
             )}
 
             <nav
@@ -373,7 +392,13 @@ export function RankingsView({
   );
 }
 
-function RankingsResults({ players }: { players: NcaaRankingPlayer[] }) {
+function RankingsResults({
+  players,
+  returnTo,
+}: {
+  players: NcaaRankingPlayer[];
+  returnTo?: string;
+}) {
   return (
     <>
       <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
@@ -399,6 +424,7 @@ function RankingsResults({ players }: { players: NcaaRankingPlayer[] }) {
                     to={getNcaaPlayerProfilePath(
                       player.athlete_id,
                       player.season as NcaaSeason,
+                      returnTo,
                     )}
                     className="font-semibold text-slate-950 hover:text-cyan-700"
                   >
@@ -451,6 +477,7 @@ function RankingsResults({ players }: { players: NcaaRankingPlayer[] }) {
                     to={getNcaaPlayerProfilePath(
                       player.athlete_id,
                       player.season as NcaaSeason,
+                      returnTo,
                     )}
                     className="hover:text-cyan-700"
                   >

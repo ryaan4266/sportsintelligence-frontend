@@ -19,6 +19,11 @@ const PlayerExplorer = lazy(() =>
     default: PlayerExplorer,
   })),
 );
+const PlayerDetail = lazy(() =>
+  import('./pages/PlayerDetail').then(({ PlayerDetail }) => ({
+    default: PlayerDetail,
+  })),
+);
 const Compare = lazy(() =>
   import('./pages/Compare').then(({ Compare }) => ({ default: Compare })),
 );
@@ -59,6 +64,7 @@ export function App() {
             <Route path={ROUTES.home} element={<Home />} />
             <Route path={ROUTES.rankings} element={<Rankings />} />
             <Route path={ROUTES.players} element={<PlayerExplorer />} />
+            <Route path={ROUTES.playerProfile} element={<PlayerDetail />} />
             <Route path={ROUTES.compare} element={<Compare />} />
             <Route path={ROUTES.methodology} element={<Methodology />} />
             <Route path={ROUTES.login} element={<Login />} />

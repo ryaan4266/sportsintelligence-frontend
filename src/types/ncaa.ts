@@ -78,3 +78,95 @@ export interface NcaaRankingsResponse {
   items: NcaaRankingPlayer[];
   pagination: NcaaPagination;
 }
+
+export interface NcaaPlayerDiscovery extends NcaaRankingPlayer {
+  has_statistics: boolean;
+  on_roster: boolean;
+}
+
+export interface NcaaPlayerDiscoveryResponse {
+  methodology_version: string;
+  season: number;
+  season_status: NcaaSeasonStatus;
+  data_cutoff: string | null;
+  items: NcaaPlayerDiscovery[];
+  pagination: NcaaPagination;
+}
+
+export interface NcaaSeasonStatistics {
+  games: number | null;
+  minutes: number | null;
+  points: number | null;
+  rebounds: number | null;
+  assists: number | null;
+  steals: number | null;
+  blocks: number | null;
+  turnovers: number | null;
+  field_goals_attempted: number | null;
+  free_throws_attempted: number | null;
+  observed_true_shooting: number | null;
+}
+
+export interface NcaaImpactComponent {
+  key: string;
+  label: string;
+  observed: number | null;
+  baseline: number;
+  stabilized: number | null;
+  reliability: number;
+  global_percentile: number | null;
+  position_percentile: number | null;
+  effective_percentile: number | null;
+  weight: number;
+  contribution: number | null;
+  direction: 'higher' | 'lower';
+}
+
+export interface NcaaApTeamEvidence {
+  team_id: number;
+  team_name: string;
+  entries: number;
+  best_rank: number | null;
+  null_rank_entries: number;
+}
+
+export interface NcaaApContext {
+  program_status: ApProgramStatus;
+  appeared_in_top_25: boolean;
+  teams: NcaaApTeamEvidence[];
+  disclaimer: string;
+}
+
+export interface NcaaPlayerDetail {
+  athlete_id: number;
+  display_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  season: number;
+  season_status: NcaaSeasonStatus;
+  affiliations: NcaaTeamAffiliation[];
+  raw_positions: string[];
+  position_group: NcaaPositionGroup;
+  position_handling: string;
+  on_roster: boolean;
+  has_statistics: boolean;
+  statistics: NcaaSeasonStatistics | null;
+  eligible: boolean;
+  eligibility_reasons: string[];
+  rank: number | null;
+  impact_score: number | null;
+  impact_percentile: number | null;
+  confidence: NcaaSampleConfidence | null;
+  components: NcaaImpactComponent[];
+  hidden_gem: NcaaHiddenGem | null;
+  ap_context: NcaaApContext;
+  methodology_version: string;
+  snapshot_id: string;
+  data_cutoff: string | null;
+}
+
+export interface NcaaPlayerProfileBundle {
+  selected: NcaaPlayerDetail;
+  seasons: NcaaPlayerDetail[];
+  historyStatus: 'available' | 'not_found' | 'error';
+}

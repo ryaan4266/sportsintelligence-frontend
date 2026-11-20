@@ -1,5 +1,9 @@
+import axios from 'axios';
 import apiClient from './client';
 import type {
+  NcaaPlayerDetail,
+  NcaaPlayerDiscoveryResponse,
+  NcaaPlayerProfileBundle,
   NcaaPositionGroup,
   NcaaRankingsResponse,
   NcaaSeason,
@@ -37,4 +41,89 @@ export async function getNcaaRankings(
     },
   });
   return response.data;
+}
+
+export interface GetNcaaPlayersOptions {
+  season: NcaaSeason;
+  limit?: number;
+  offset?: number;
+  search?: string;
+  eligibleOnly?: boolean;
+  hiddenGemsOnly?: boolean;
+  conference?: string;
+  position?: NcaaPositionGroup;
+  signal?: AbortSignal;
+}
+
+export async function getNcaaPlayers(
+  options: GetNcaaPlayersOptions,
+): Promise<NcaaPlayerDiscoveryResponse> {
+  const search = options.search?.trim();
+  const conference = options.conference?.trim();
+  const response = await apiClient.get<NcaaPlayerDiscoveryResponse>(
+    '/ncaa/players',
+    {
+      signal: options.signal,
+      params: {
+        season: options.season,
+        ...(options.limit !== undefined ? { limit: options.limit } : {}),
+        ...(options.offset !== undefined ? { offset: options.offset } : {}),
+        ...(search ? { search } : {}),
+        ...(options.eligibleOnly !== undefined
+          ? { eligible_only: options.eligibleOnly }
+          : {}),
+        ...(options.hiddenGemsOnly !== undefined
+          ? { hidden_gems_only: options.hiddenGemsOnly }
+          : {}),
+        ...(conference ? { conference } : {}),
+        ...(options.position ? { position: options.position } : {}),
+      },
+    },
+  );
+  return response.data;
+}
+
+export async function getNcaaPlayerDetail(
+  athleteId: number,
+  season: NcaaSeason,
+  signal?: AbortSignal,
+): Promise<NcaaPlayerDetail> {
+  const response = await apiClient.get<NcaaPlayerDetail>(
+    `/ncaa/players/${athleteId}`,
+    { signal, params: { season } },
+  );
+  return response.data;
+}
+
+export async function getNcaaPlayerProfileBundle(
+  athleteId: number,
+  selectedSeason: NcaaSeason,
+  signal?: AbortSignal,
+): Promise<NcaaPlayerProfileBundle> {
+  const alternateSeason: NcaaSeason = selectedSeason === 2027 ? 2026 : 2027;
+  const [selectedResult, alternateResult] = await Promise.allSettled([
+    getNcaaPlayerDetail(athleteId, selectedSeason, signal),
+    getNcaaPlayerDetail(athleteId, alternateSeason, signal),
+  ]);
+
+  if (selectedResult.status === 'rejected') {
+    throw selectedResult.reason;
+  }
+
+  const seasons = [
+    selectedResult.value,
+    ...(alternateResult.status === 'fulfilled' ? [alternateResult.value] : []),
+  ].sort((left, right) => right.season - left.season);
+
+  return {
+    selected: selectedResult.value,
+    seasons,
+    historyStatus:
+      alternateResult.status === 'fulfilled'
+        ? 'available'
+        : axios.isAxiosError(alternateResult.reason) &&
+            alternateResult.reason.response?.status === 404
+          ? 'not_found'
+          : 'error',
+  };
 }

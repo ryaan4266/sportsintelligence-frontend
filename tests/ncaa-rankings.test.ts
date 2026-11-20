@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { createServer, type ViteDevServer } from 'vite';
 import type {
   NcaaRankingPlayer,
@@ -137,25 +138,29 @@ function renderRankingsView({
   conferenceDraft?: string;
 } = {}): string {
   return renderToStaticMarkup(
-    React.createElement(loadedModules.RankingsView, {
-      data,
-      error,
-      isLoading,
-      controls,
-      conferenceDraft,
-      onSeasonChange: () => {},
-      onHiddenGemsChange: () => {},
-      onConferenceDraftChange: () => {},
-      onConferenceSubmit: () => {},
-      onPositionChange: () => {},
-      onPageChange: () => {},
-      onClearFilters: () => {},
-      onRetry: () => {},
-    }),
+    React.createElement(
+      MemoryRouter,
+      null,
+      React.createElement(loadedModules.RankingsView, {
+        data,
+        error,
+        isLoading,
+        controls,
+        conferenceDraft,
+        onSeasonChange: () => {},
+        onHiddenGemsChange: () => {},
+        onConferenceDraftChange: () => {},
+        onConferenceSubmit: () => {},
+        onPositionChange: () => {},
+        onPageChange: () => {},
+        onClearFilters: () => {},
+        onRetry: () => {},
+      }),
+    ),
   );
 }
 
-test('renders real API ranking fields without player-detail links', () => {
+test('renders real API ranking fields with season-specific player-profile links', () => {
   const html = renderRankingsView();
 
   assert.match(html, /Jevon Porter/);
@@ -167,7 +172,7 @@ test('renders real API ranking fields without player-detail links', () => {
   assert.match(html, /4 games/);
   assert.match(html, /136 minutes/);
   assert.match(html, /athena-impact-v0\.1\.0/);
-  assert.doesNotMatch(html, /href="\/players\/4756"/);
+  assert.match(html, /href="\/players\/4756\?season=2027"/);
 });
 
 test('season, filters, and pagination reset or advance predictably', () => {

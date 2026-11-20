@@ -29,6 +29,7 @@ test('product route manifest includes every Phase 0D destination', () => {
     '/',
     '/rankings',
     '/players',
+    '/players/:athleteId',
     '/compare',
     '/watchlist',
     '/methodology',

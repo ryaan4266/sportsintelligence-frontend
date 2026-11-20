@@ -2,6 +2,7 @@ export const ROUTES = {
   home: '/',
   rankings: '/rankings',
   players: '/players',
+  playerProfile: '/players/:athleteId',
   compare: '/compare',
   watchlist: '/watchlist',
   methodology: '/methodology',

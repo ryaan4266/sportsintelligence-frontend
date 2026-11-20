@@ -1,4 +1,5 @@
 import { useMemo, useReducer, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { getNcaaRankings } from '../api/ncaa';
 import { PageHeader } from '../components/PageHeader';
 import {
@@ -26,6 +27,7 @@ import {
   ncaaRankingControlsReducer,
   type NcaaRankingControlsState,
 } from '../utils/ncaaRankings';
+import { getNcaaPlayerProfilePath } from '../utils/ncaaPlayers';
 
 const POSITION_OPTIONS: NcaaPositionGroup[] = [
   'Guard',
@@ -393,7 +395,15 @@ function RankingsResults({ players }: { players: NcaaRankingPlayer[] }) {
                   {player.rank === null ? '—' : `#${player.rank}`}
                 </td>
                 <td className="px-4 py-4">
-                  <p className="font-semibold text-slate-950">{player.display_name}</p>
+                  <Link
+                    to={getNcaaPlayerProfilePath(
+                      player.athlete_id,
+                      player.season as NcaaSeason,
+                    )}
+                    className="font-semibold text-slate-950 hover:text-cyan-700"
+                  >
+                    {player.display_name}
+                  </Link>
                   <p className="mt-1 text-sm text-slate-600">
                     {getRankingTeamLabel(player)}
                   </p>
@@ -437,7 +447,15 @@ function RankingsResults({ players }: { players: NcaaRankingPlayer[] }) {
                   {player.rank === null ? 'Unranked' : `Rank #${player.rank}`}
                 </p>
                 <h2 className="mt-1 text-lg font-semibold text-slate-950">
-                  {player.display_name}
+                  <Link
+                    to={getNcaaPlayerProfilePath(
+                      player.athlete_id,
+                      player.season as NcaaSeason,
+                    )}
+                    className="hover:text-cyan-700"
+                  >
+                    {player.display_name}
+                  </Link>
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
                   {getRankingTeamLabel(player)} · {getRankingConferenceLabel(player)}

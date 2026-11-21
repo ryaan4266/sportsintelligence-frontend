@@ -16,6 +16,7 @@ import type {
   NcaaSeason,
 } from '../types/ncaa';
 import { formatImpactScore } from '../utils/ncaaRankings';
+import { getNcaaComparisonPath } from '../utils/ncaaComparisons';
 import {
   formatAvailableNumber,
   formatAvailablePercentage,
@@ -141,6 +142,17 @@ export function PlayerProfileView({
             description={`${getPlayerPositionLabel(player)} · ${getPlayerTeamNames(player)} · ${getPlayerConferenceNames(player)}`}
             actions={
               <div className="flex flex-wrap gap-2">
+                <Link
+                  to={getNcaaComparisonPath([
+                    {
+                      athlete_id: player.athlete_id,
+                      season: player.season as NcaaSeason,
+                    },
+                  ])}
+                  className="rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+                >
+                  Compare this player
+                </Link>
                 <Link
                   to={explorerPath}
                   className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"

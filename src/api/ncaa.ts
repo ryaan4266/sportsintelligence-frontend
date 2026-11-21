@@ -2,6 +2,8 @@ import axios from 'axios';
 import apiClient from './client';
 import type {
   NcaaMethodologyResponse,
+  NcaaPlayerComparisonResponse,
+  NcaaPlayerComparisonSelection,
   NcaaPlayerDetail,
   NcaaPlayerDiscoveryResponse,
   NcaaPlayerProfileBundle,
@@ -92,6 +94,29 @@ export async function getNcaaPlayerDetail(
   const response = await apiClient.get<NcaaPlayerDetail>(
     `/ncaa/players/${athleteId}`,
     { signal, params: { season } },
+  );
+  return response.data;
+}
+
+export async function compareNcaaPlayers(
+  selections: NcaaPlayerComparisonSelection[],
+  signal?: AbortSignal,
+): Promise<NcaaPlayerComparisonResponse> {
+  const uniqueSelections = new Set(
+    selections.map(({ athlete_id, season }) => `${athlete_id}:${season}`),
+  );
+  if (
+    selections.length < 2 ||
+    selections.length > 3 ||
+    uniqueSelections.size !== selections.length
+  ) {
+    throw new Error('NCAA comparisons require 2–3 unique athlete-season selections.');
+  }
+
+  const response = await apiClient.post<NcaaPlayerComparisonResponse>(
+    '/ncaa/player-comparisons',
+    { selections },
+    { signal },
   );
   return response.data;
 }

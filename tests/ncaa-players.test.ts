@@ -441,6 +441,8 @@ test('roster-only and missing values remain unavailable rather than zero', () =>
 test('profile renders season totals, all seven components, confidence, and AP limitations', () => {
   const html = renderProfile();
 
+  assert.match(html, /Compare this player/);
+  assert.match(html, /href="\/compare\?player=4756%3A2027"/);
   assert.match(html, /Season totals/);
   assert.match(html, />92</);
   assert.match(html, /Observed true shooting/);

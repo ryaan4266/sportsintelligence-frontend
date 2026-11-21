@@ -171,6 +171,106 @@ export interface NcaaPlayerProfileBundle {
   historyStatus: 'available' | 'not_found' | 'error';
 }
 
+export interface NcaaPlayerComparisonSelection {
+  athlete_id: number;
+  season: NcaaSeason;
+}
+
+export interface NcaaComparisonTotals {
+  games: number | null;
+  starts: number | null;
+  minutes: number | null;
+  points: number | null;
+  rebounds: number | null;
+  offensive_rebounds: number | null;
+  defensive_rebounds: number | null;
+  assists: number | null;
+  steals: number | null;
+  blocks: number | null;
+  turnovers: number | null;
+  fouls: number | null;
+}
+
+export interface NcaaComparisonPer40 {
+  points: number | null;
+  rebounds: number | null;
+  offensive_rebounds: number | null;
+  defensive_rebounds: number | null;
+  assists: number | null;
+  steals: number | null;
+  blocks: number | null;
+  turnovers: number | null;
+  fouls: number | null;
+}
+
+export interface NcaaShootingLine {
+  made: number | null;
+  attempted: number | null;
+  percentage: number | null;
+}
+
+export interface NcaaComparisonShooting {
+  field_goals: NcaaShootingLine;
+  two_point: NcaaShootingLine;
+  three_point: NcaaShootingLine;
+  free_throws: NcaaShootingLine;
+  observed_true_shooting: number | null;
+  stabilized_true_shooting: number | null;
+}
+
+export interface NcaaComparisonPopulation {
+  season: number;
+  season_status: NcaaSeasonStatus;
+  snapshot_id: string;
+  data_cutoff: string | null;
+  eligible_population: number;
+  ineligible_population: number;
+  percentile_population: string;
+}
+
+export interface NcaaComparisonPolicy {
+  impact_score_comparison: 'same_season_only';
+  universal_winner: 'not_calculated';
+  null_handling: 'preserved';
+}
+
+export interface NcaaComparisonPlayer {
+  athlete_id: number;
+  display_name: string;
+  season: number;
+  season_status: NcaaSeasonStatus;
+  affiliations: NcaaTeamAffiliation[];
+  raw_positions: string[];
+  position_group: NcaaPositionGroup;
+  position_handling: string;
+  on_roster: boolean;
+  has_statistics: boolean;
+  statistics: NcaaComparisonTotals | null;
+  per_40: NcaaComparisonPer40 | null;
+  shooting: NcaaComparisonShooting | null;
+  eligible: boolean;
+  eligibility_reasons: string[];
+  provisional: boolean;
+  rank: number | null;
+  impact_score: number | null;
+  impact_percentile: number | null;
+  confidence: NcaaSampleConfidence | null;
+  components: NcaaImpactComponent[];
+  hidden_gem: NcaaHiddenGem | null;
+  methodology_version: string;
+  snapshot_id: string;
+  data_cutoff: string | null;
+}
+
+export interface NcaaPlayerComparisonResponse {
+  methodology_version: string;
+  same_season: boolean;
+  policy: NcaaComparisonPolicy;
+  populations: NcaaComparisonPopulation[];
+  warnings: string[];
+  players: NcaaComparisonPlayer[];
+}
+
 export interface NcaaMethodologyComponent {
   key: string;
   label: string;

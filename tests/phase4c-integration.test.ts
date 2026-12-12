@@ -141,6 +141,10 @@ test('invalid query values fall back safely and discovery return paths cannot re
     modules.getSafeDiscoveryReturnPath('/players?season=2027&search=Porter'),
     '/players?season=2027&search=Porter',
   );
+  assert.equal(
+    modules.getSafeDiscoveryReturnPath('/breakouts?season=2027&confidence=high'),
+    '/breakouts?season=2027&confidence=high',
+  );
   assert.equal(modules.getSafeDiscoveryReturnPath('https://example.com/rankings'), null);
   assert.equal(modules.getSafeDiscoveryReturnPath('//example.com/players'), null);
   assert.equal(modules.getSafeDiscoveryReturnPath('/compare'), null);

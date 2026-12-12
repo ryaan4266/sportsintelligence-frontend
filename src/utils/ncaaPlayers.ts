@@ -104,7 +104,9 @@ export function getSafeDiscoveryReturnPath(value: string | null): string | null 
     const url = new URL(value, 'https://athena.local');
     if (
       url.origin === 'https://athena.local' &&
-      (url.pathname === '/rankings' || url.pathname === '/players')
+      (url.pathname === '/rankings' ||
+        url.pathname === '/players' ||
+        url.pathname === '/breakouts')
     ) {
       return `${url.pathname}${url.search}`;
     }

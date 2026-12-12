@@ -20,6 +20,7 @@ import {
   getAccessToken,
   setAccessToken,
 } from '../utils/authToken';
+import { subscribeToAuthenticatedUnauthorized } from '../api/client';
 
 interface AuthContextValue {
   user: User | null;
@@ -43,6 +44,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const sessionRequestId = useRef(0);
+
+  useEffect(
+    () =>
+      subscribeToAuthenticatedUnauthorized(() => {
+        sessionRequestId.current += 1;
+        clearAccessToken();
+        setUser(null);
+        setSessionError(null);
+        setIsLoading(false);
+      }),
+    [],
+  );
 
   const restoreSession = useCallback(async () => {
     const requestId = ++sessionRequestId.current;

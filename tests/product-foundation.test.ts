@@ -28,6 +28,7 @@ test('product route manifest includes every Phase 0D destination', () => {
   assert.deepEqual(Object.values(ROUTES), [
     '/',
     '/rankings',
+    '/breakouts',
     '/players',
     '/players/:athleteId',
     '/compare',
@@ -40,13 +41,14 @@ test('product route manifest includes every Phase 0D destination', () => {
   assert.deepEqual(protectedRoutes, ['/watchlist', '/account']);
   assert.deepEqual(
     primaryNavigation.map(({ to }) => to),
-    ['/rankings', '/players', '/compare', '/watchlist', '/methodology'],
+    ['/rankings', '/breakouts', '/players', '/compare', '/watchlist', '/methodology'],
   );
 });
 
 const pageCases = [
   [ROUTES.home, '/src/pages/Home.tsx', 'Home', 'Find the players the spotlight may have missed'],
   [ROUTES.rankings, '/src/pages/Rankings.tsx', 'Rankings', 'Hidden Gem Rankings'],
+  [ROUTES.breakouts, '/src/pages/Breakouts.tsx', 'Breakouts', 'Breakout Discovery'],
   [ROUTES.players, '/src/pages/PlayerExplorer.tsx', 'PlayerExplorer', 'Player Explorer'],
   [ROUTES.compare, '/src/pages/Compare.tsx', 'Compare', 'Player Comparison'],
   [ROUTES.watchlist, '/src/pages/Watchlist.tsx', 'Watchlist', 'Watchlist'],
@@ -59,12 +61,20 @@ for (const [route, modulePath, exportName, expectedHeading] of pageCases) {
     const Page = pageModule[exportName];
     assert.ok(Page);
 
-    const html = renderToStaticMarkup(
-      React.createElement(
-        MemoryRouter,
+    let pageElement = React.createElement(Page);
+    if (route === ROUTES.watchlist) {
+      const [auth, watchlist] = await Promise.all([
+        viteServer.ssrLoadModule('/src/contexts/AuthContext.tsx'),
+        viteServer.ssrLoadModule('/src/contexts/WatchlistContext.tsx'),
+      ]);
+      pageElement = React.createElement(
+        auth.AuthProvider,
         null,
-        React.createElement(Page),
-      ),
+        React.createElement(watchlist.WatchlistProvider, null, pageElement),
+      );
+    }
+    const html = renderToStaticMarkup(
+      React.createElement(MemoryRouter, null, pageElement),
     );
 
     assert.match(html, new RegExp(expectedHeading));

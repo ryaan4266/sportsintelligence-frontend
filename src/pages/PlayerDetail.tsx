@@ -1,7 +1,13 @@
+import type { ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { getNcaaPlayerProfileBundle } from '../api/ncaa';
+import {
+  getNcaaPlayerBreakout,
+  getNcaaPlayerProfileBundle,
+} from '../api/ncaa';
 import { PageHeader } from '../components/PageHeader';
+import { WatchlistButton } from '../components/WatchlistButton';
 import { AnalyticsGrid } from '../components/analytics/AnalyticsGrid';
+import { NcaaBreakoutEvidence } from '../components/analytics/NcaaBreakoutEvidence';
 import { StatCard } from '../components/analytics/StatCard';
 import {
   ErrorState,
@@ -11,6 +17,7 @@ import {
 import { useApiResource } from '../hooks/useApiResource';
 import type {
   NcaaImpactComponent,
+  NcaaBreakoutPlayerDetail,
   NcaaPlayerDetail,
   NcaaPlayerProfileBundle,
   NcaaSeason,
@@ -64,6 +71,15 @@ export function PlayerDetail() {
     },
     [parsedAthleteId, selectedSeason, isValidAthleteId, hasValidSeason],
   );
+  const breakoutResource = useApiResource(
+    (signal) => {
+      if (!isValidAthleteId || !hasValidSeason) {
+        return Promise.reject(new Error('A valid player and season are required.'));
+      }
+      return getNcaaPlayerBreakout(parsedAthleteId, selectedSeason, signal);
+    },
+    [parsedAthleteId, selectedSeason, isValidAthleteId, hasValidSeason],
+  );
 
   return (
     <PlayerProfileView
@@ -79,6 +95,13 @@ export function PlayerDetail() {
         })
       }
       onRetry={retry}
+      breakout={breakoutResource.data}
+      breakoutError={breakoutResource.error}
+      isBreakoutLoading={breakoutResource.isLoading}
+      onBreakoutRetry={breakoutResource.retry}
+      watchlistAction={
+        isValidAthleteId ? <WatchlistButton athleteId={parsedAthleteId} /> : null
+      }
     />
   );
 }
@@ -91,6 +114,11 @@ interface PlayerProfileViewProps {
   returnPath: string | null;
   onSeasonChange: (season: NcaaSeason) => void;
   onRetry: () => void;
+  breakout?: NcaaBreakoutPlayerDetail | null;
+  breakoutError?: string | null;
+  isBreakoutLoading?: boolean;
+  onBreakoutRetry?: () => void;
+  watchlistAction?: ReactNode;
 }
 
 export function PlayerProfileView({
@@ -101,6 +129,11 @@ export function PlayerProfileView({
   returnPath,
   onSeasonChange,
   onRetry,
+  breakout = null,
+  breakoutError = null,
+  isBreakoutLoading = false,
+  onBreakoutRetry = () => undefined,
+  watchlistAction = null,
 }: PlayerProfileViewProps) {
   const player = bundle?.selected ?? null;
   const rankingsPath = returnPath?.startsWith('/rankings')
@@ -142,6 +175,7 @@ export function PlayerProfileView({
             description={`${getPlayerPositionLabel(player)} · ${getPlayerTeamNames(player)} · ${getPlayerConferenceNames(player)}`}
             actions={
               <div className="flex flex-wrap gap-2">
+                {watchlistAction}
                 <Link
                   to={getNcaaComparisonPath([
                     {
@@ -208,6 +242,12 @@ export function PlayerProfileView({
           />
           <SeasonStatistics player={player} />
           <ImpactScore player={player} />
+          <NcaaBreakoutEvidence
+            breakout={breakout}
+            error={breakoutError}
+            isLoading={isBreakoutLoading}
+            onRetry={onBreakoutRetry}
+          />
           <HiddenGemClassification player={player} />
 
           <p className="mt-8 text-xs leading-5 text-slate-500">

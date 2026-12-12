@@ -1,6 +1,9 @@
 import axios from 'axios';
 import apiClient from './client';
 import type {
+  NcaaBreakoutConfidenceLevel,
+  NcaaBreakoutLeaderboardResponse,
+  NcaaBreakoutPlayerDetail,
   NcaaMethodologyResponse,
   NcaaPlayerComparisonResponse,
   NcaaPlayerComparisonSelection,
@@ -11,6 +14,50 @@ import type {
   NcaaRankingsResponse,
   NcaaSeason,
 } from '../types/ncaa';
+
+export interface GetNcaaBreakoutsOptions {
+  season: NcaaSeason;
+  limit?: number;
+  offset?: number;
+  teamId?: number;
+  eligibilityClass?: 'all' | 'priority' | 'provisional';
+  confidence?: NcaaBreakoutConfidenceLevel;
+  signal?: AbortSignal;
+}
+
+export async function getNcaaBreakouts(
+  options: GetNcaaBreakoutsOptions,
+): Promise<NcaaBreakoutLeaderboardResponse> {
+  const response = await apiClient.get<NcaaBreakoutLeaderboardResponse>(
+    '/ncaa/breakouts',
+    {
+      signal: options.signal,
+      params: {
+        season: options.season,
+        ...(options.limit !== undefined ? { limit: options.limit } : {}),
+        ...(options.offset !== undefined ? { offset: options.offset } : {}),
+        ...(options.teamId !== undefined ? { team_id: options.teamId } : {}),
+        ...(options.eligibilityClass
+          ? { eligibility_class: options.eligibilityClass }
+          : {}),
+        ...(options.confidence ? { confidence: options.confidence } : {}),
+      },
+    },
+  );
+  return response.data;
+}
+
+export async function getNcaaPlayerBreakout(
+  athleteId: number,
+  season: NcaaSeason,
+  signal?: AbortSignal,
+): Promise<NcaaBreakoutPlayerDetail> {
+  const response = await apiClient.get<NcaaBreakoutPlayerDetail>(
+    `/ncaa/players/${athleteId}/breakout`,
+    { signal, params: { season } },
+  );
+  return response.data;
+}
 
 export interface GetNcaaRankingsOptions {
   season: NcaaSeason;

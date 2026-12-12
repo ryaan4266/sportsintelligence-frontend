@@ -1,6 +1,7 @@
 export const ROUTES = {
   home: '/',
   rankings: '/rankings',
+  breakouts: '/breakouts',
   players: '/players',
   playerProfile: '/players/:athleteId',
   compare: '/compare',
@@ -13,6 +14,7 @@ export const ROUTES = {
 
 export const primaryNavigation = [
   { label: 'Rankings', to: ROUTES.rankings },
+  { label: 'Breakouts', to: ROUTES.breakouts },
   { label: 'Players', to: ROUTES.players },
   { label: 'Compare', to: ROUTES.compare },
   { label: 'Watchlist', to: ROUTES.watchlist },

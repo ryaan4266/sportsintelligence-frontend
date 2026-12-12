@@ -18,6 +18,16 @@ export const apiClient = axios.create({
   },
 });
 
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+export function subscribeToAuthenticatedUnauthorized(
+  listener: UnauthorizedListener,
+): () => void {
+  unauthorizedListeners.add(listener);
+  return () => unauthorizedListeners.delete(listener);
+}
+
 apiClient.interceptors.request.use((config) => {
   const accessToken = getAccessToken();
 
@@ -27,6 +37,22 @@ apiClient.interceptors.request.use((config) => {
 
   return config;
 });
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const authorization = error.config?.headers?.get?.('Authorization');
+      const path = error.config?.url ?? '';
+      const isAuthenticationForm =
+        path.endsWith('/auth/login') || path.endsWith('/auth/register');
+      if (authorization && !isAuthenticationForm) {
+        unauthorizedListeners.forEach((listener) => listener());
+      }
+    }
+    return Promise.reject(error);
+  },
+);
 
 export default apiClient;
 

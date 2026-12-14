@@ -14,7 +14,12 @@ import {
   login as loginRequest,
   register as registerRequest,
 } from '../api/auth';
-import type { LoginRequest, RegisterRequest, User } from '../types/auth';
+import type {
+  LoginRequest,
+  RegisterRequest,
+  TokenResponse,
+  User,
+} from '../types/auth';
 import {
   clearAccessToken,
   getAccessToken,
@@ -38,6 +43,41 @@ interface AuthProviderProps {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+interface LoginSessionDependencies {
+  requestToken: (credentials: LoginRequest) => Promise<TokenResponse>;
+  requestUser: () => Promise<User>;
+  isCurrent: () => boolean;
+  storeToken: (token: string) => void;
+  clearToken: () => void;
+  commitUser: (user: User | null) => void;
+  clearSessionError: () => void;
+}
+
+export async function completeLoginSession(
+  credentials: LoginRequest,
+  dependencies: LoginSessionDependencies,
+): Promise<boolean> {
+  const tokenResponse = await dependencies.requestToken(credentials);
+  if (!dependencies.isCurrent()) return false;
+
+  dependencies.storeToken(tokenResponse.access_token);
+
+  try {
+    const currentUser = await dependencies.requestUser();
+    if (!dependencies.isCurrent()) return false;
+
+    dependencies.commitUser(currentUser);
+    dependencies.clearSessionError();
+    return true;
+  } catch (error) {
+    if (!dependencies.isCurrent()) return false;
+
+    dependencies.clearToken();
+    dependencies.commitUser(null);
+    throw error;
+  }
+}
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
@@ -100,18 +140,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [restoreSession]);
 
   const login = useCallback(async (credentials: LoginRequest) => {
-    sessionRequestId.current += 1;
-    const tokenResponse = await loginRequest(credentials);
-    setAccessToken(tokenResponse.access_token);
-
-    try {
-      const currentUser = await getCurrentUser();
-      setUser(currentUser);
-      setSessionError(null);
-    } catch (error) {
-      clearAccessToken();
-      setUser(null);
-      throw error;
+    const requestId = ++sessionRequestId.current;
+    const completed = await completeLoginSession(credentials, {
+      requestToken: loginRequest,
+      requestUser: getCurrentUser,
+      isCurrent: () => sessionRequestId.current === requestId,
+      storeToken: setAccessToken,
+      clearToken: clearAccessToken,
+      commitUser: setUser,
+      clearSessionError: () => setSessionError(null),
+    });
+    if (!completed) {
+      throw new Error('Authentication request was superseded.');
     }
   }, []);
 

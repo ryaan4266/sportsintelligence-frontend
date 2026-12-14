@@ -308,6 +308,12 @@ function renderProfile({
         selectedSeason: 2027,
         onSeasonChange: () => {},
         onRetry: () => {},
+        watchlistAction: (player: NcaaPlayerDetail) =>
+          React.createElement(
+            'button',
+            { 'aria-label': `Save ${player.display_name} to watchlist` },
+            'Save player',
+          ),
       }),
     ),
   );
@@ -324,6 +330,12 @@ test('player explorer renders real data, profile navigation, and provisional sta
   assert.match(html, /Provisional/);
   assert.match(html, /href="\/players\/4756\?season=2027"/);
   assert.match(html, /not a complete directory/);
+});
+
+test('player profile gives its watchlist action the canonical player name', () => {
+  const html = renderProfile();
+
+  assert.match(html, /aria-label="Save Jevon Porter to watchlist"/);
 });
 
 test('search, filtering, season changes, and pagination reset predictably', () => {

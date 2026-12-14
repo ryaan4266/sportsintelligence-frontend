@@ -128,7 +128,7 @@ function WatchlistCard({ entry }: { entry: NcaaWatchlistEntry }) {
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-slate-950">{entry.display_name}</h2>
           <p className="mt-1 text-sm text-slate-600">
             {entry.teams.length > 0
@@ -139,7 +139,7 @@ function WatchlistCard({ entry }: { entry: NcaaWatchlistEntry }) {
             Saved {formatDate(entry.saved_at)}
           </p>
         </div>
-        <div className="text-right">
+        <div className="shrink-0 text-right">
           <p className="text-3xl font-bold text-slate-950">
             {formatBreakoutScore(breakout?.score ?? null)}
           </p>
@@ -175,7 +175,11 @@ function WatchlistCard({ entry }: { entry: NcaaWatchlistEntry }) {
         >
           Open profile
         </Link>
-        <WatchlistButton athleteId={entry.athlete_id} returnTo="/watchlist" />
+        <WatchlistButton
+          athleteId={entry.athlete_id}
+          athleteName={entry.display_name}
+          returnTo="/watchlist"
+        />
       </div>
     </article>
   );

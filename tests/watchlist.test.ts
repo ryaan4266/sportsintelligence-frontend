@@ -83,6 +83,8 @@ test('watchlist renders saved player, current summary, profile action, and null 
   assert.match(html, /Example State/);
   assert.match(html, /91\.4/);
   assert.match(html, /Open profile/);
+  assert.match(html, /aria-label="Save Saved Prospect to watchlist"/);
+  assert.match(html, /aria-label="Save No Score to watchlist"/);
   assert.match(html, /No Score/);
   assert.match(html, /insufficient for this season/i);
   assert.doesNotMatch(html, />0\.0</);

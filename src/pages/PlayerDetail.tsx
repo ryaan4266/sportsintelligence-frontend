@@ -99,9 +99,12 @@ export function PlayerDetail() {
       breakoutError={breakoutResource.error}
       isBreakoutLoading={breakoutResource.isLoading}
       onBreakoutRetry={breakoutResource.retry}
-      watchlistAction={
-        isValidAthleteId ? <WatchlistButton athleteId={parsedAthleteId} /> : null
-      }
+      watchlistAction={(player) => (
+        <WatchlistButton
+          athleteId={player.athlete_id}
+          athleteName={player.display_name}
+        />
+      )}
     />
   );
 }
@@ -118,7 +121,7 @@ interface PlayerProfileViewProps {
   breakoutError?: string | null;
   isBreakoutLoading?: boolean;
   onBreakoutRetry?: () => void;
-  watchlistAction?: ReactNode;
+  watchlistAction?: (player: NcaaPlayerDetail) => ReactNode;
 }
 
 export function PlayerProfileView({
@@ -133,7 +136,7 @@ export function PlayerProfileView({
   breakoutError = null,
   isBreakoutLoading = false,
   onBreakoutRetry = () => undefined,
-  watchlistAction = null,
+  watchlistAction,
 }: PlayerProfileViewProps) {
   const player = bundle?.selected ?? null;
   const rankingsPath = returnPath?.startsWith('/rankings')
@@ -175,7 +178,7 @@ export function PlayerProfileView({
             description={`${getPlayerPositionLabel(player)} · ${getPlayerTeamNames(player)} · ${getPlayerConferenceNames(player)}`}
             actions={
               <div className="flex flex-wrap gap-2">
-                {watchlistAction}
+                {watchlistAction?.(player)}
                 <Link
                   to={getNcaaComparisonPath([
                     {

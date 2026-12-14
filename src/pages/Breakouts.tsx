@@ -279,9 +279,15 @@ export function BreakoutsView({
               <p className="text-sm text-slate-600">
                 Showing {resultStart}–{resultEnd} of {total} scored athletes
               </p>
-              <p className="text-sm text-slate-500">
-                Snapshot cutoff {formatDateTime(data.metadata.evaluation_cutoff)}
-              </p>
+              <div className="text-sm text-slate-500 sm:text-right">
+                <p>
+                  Latest stored game{' '}
+                  {formatDateTime(data.metadata.latest_source_game_at)}
+                </p>
+                <p>
+                  Evaluation cutoff {formatDateTime(data.metadata.evaluation_cutoff)}
+                </p>
+              </div>
             </div>
             <div className="mt-4 grid gap-5 lg:grid-cols-2">
               {data.items.map((player) => (
@@ -336,7 +342,7 @@ function BreakoutPlayerCard({
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">
             {player.rank === null ? 'Unranked' : `Breakout rank #${player.rank}`}
           </p>
@@ -347,7 +353,7 @@ function BreakoutPlayerCard({
             {getBreakoutTeamLabel(player)} · {seasonLabel(player.season)}
           </p>
         </div>
-        <div className="text-right">
+        <div className="shrink-0 text-right">
           <p className="text-3xl font-bold text-slate-950">
             {formatBreakoutScore(player.score)}
           </p>
@@ -406,6 +412,7 @@ function BreakoutPlayerCard({
         </Link>
         <WatchlistButton
           athleteId={player.athlete_id}
+          athleteName={player.display_name}
           returnTo={returnTo}
         />
       </div>
@@ -417,7 +424,8 @@ function seasonLabel(season: number): string {
   return season === 2027 ? '2026–27' : '2025–26';
 }
 
-function formatDateTime(value: string): string {
+function formatDateTime(value: string | null): string {
+  if (!value) return 'unavailable';
   const date = new Date(value);
   return Number.isNaN(date.valueOf()) ? 'unavailable' : date.toLocaleString();
 }

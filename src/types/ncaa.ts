@@ -436,6 +436,7 @@ export interface NcaaBreakoutMetadata {
   coverage_policy_version: string;
   season: number;
   evaluation_cutoff: string;
+  latest_source_game_at: string | null;
   cutoff_policy: string;
   cutoff_semantics: string;
   pipeline_status: 'COMPLETE' | 'EMPTY_VALID_COHORT';

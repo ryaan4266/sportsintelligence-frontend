@@ -68,7 +68,7 @@ function player(overrides: Partial<NcaaBreakoutPlayer> = {}): NcaaBreakoutPlayer
       last_game_at: '2026-10-20T00:00:00Z',
       team_ids: [7],
     },
-    primary_reason: 'Scoring rate improved with persistent evidence.',
+    primary_reason: 'SCORING_RATE_INCREASED',
     warnings: [],
     ...overrides,
   };
@@ -81,6 +81,7 @@ function response(items = [player()]): NcaaBreakoutLeaderboardResponse {
       coverage_policy_version: 'phase-5d-contract-2026-12-10',
       season: 2027,
       evaluation_cutoff: '2026-12-09T23:59:59Z',
+      latest_source_game_at: '2026-12-03T23:00:00Z',
       cutoff_policy: 'latest_completed_utc_day_only',
       cutoff_semantics: 'completed UTC day',
       pipeline_status: 'COMPLETE',
@@ -167,9 +168,42 @@ test('discovery renders authoritative score, team, filters, explanation, and cut
   assert.match(html, /94\.2/);
   assert.match(html, /Breakout rank #3/);
   assert.match(html, /not a probability/i);
-  assert.match(html, /Snapshot cutoff/);
-  assert.match(html, /Scoring rate improved/);
+  assert.match(html, /Latest stored game/);
+  assert.match(html, /Evaluation cutoff/);
+  assert.match(html, /scoring rate improved/i);
+  assert.doesNotMatch(html, /SCORING_RATE_INCREASED/);
   assert.match(html, /Save player/);
+  assert.match(html, /aria-label="Save Real Prospect to watchlist"/);
+});
+
+test('discovery reports unavailable source freshness without implying live coverage', () => {
+  const data = response();
+  data.metadata.latest_source_game_at = null;
+  const html = renderToStaticMarkup(
+    wrap(
+      React.createElement(modules.BreakoutsView, {
+        data,
+        error: null,
+        isLoading: false,
+        controls: {
+          season: 2027,
+          teamId: undefined,
+          eligibilityClass: 'all',
+          confidence: undefined,
+          offset: 0,
+        },
+        onSeasonChange() {},
+        onTeamChange() {},
+        onEligibilityChange() {},
+        onConfidenceChange() {},
+        onPageChange() {},
+        onClearFilters() {},
+        onRetry() {},
+      }),
+    ),
+  );
+  assert.match(html, /Latest stored game\s*unavailable/);
+  assert.match(html, /Evaluation cutoff/);
 });
 
 test('URL controls validate filters, preserve supported state, and reset pagination', () => {
@@ -325,4 +359,7 @@ test('player evidence preserves null scores and renders aggregate and robustness
   assert.match(html, /Leave-one-out robustness/);
   assert.match(html, /Scoring improved across/);
   assert.match(html, /Sample remains provisional/);
+  assert.match(html, /Data through/);
+  assert.match(html, /latest stored game, not a claim of live coverage/i);
+  assert.doesNotMatch(html, /SCORING_RATE_INCREASED/);
 });

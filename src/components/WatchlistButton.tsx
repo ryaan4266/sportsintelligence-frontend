@@ -5,12 +5,14 @@ import { useWatchlist } from '../contexts/WatchlistContext';
 
 interface WatchlistButtonProps {
   athleteId: number;
+  athleteName?: string;
   returnTo?: string;
   className?: string;
 }
 
 export function WatchlistButton({
   athleteId,
+  athleteName,
   returnTo,
   className,
 }: WatchlistButtonProps) {
@@ -21,6 +23,13 @@ export function WatchlistButton({
   const [error, setError] = useState<string | null>(null);
   const saved = isSaved(athleteId);
   const pending = isPending(athleteId);
+  const accessibleLabel = athleteName
+    ? pending
+      ? `Updating ${athleteName}'s watchlist status`
+      : saved
+        ? `Remove ${athleteName} from watchlist`
+        : `Save ${athleteName} to watchlist`
+    : undefined;
 
   async function toggle() {
     setError(null);
@@ -44,6 +53,7 @@ export function WatchlistButton({
         type="button"
         disabled={pending}
         aria-pressed={saved}
+        aria-label={accessibleLabel}
         onClick={() => void toggle()}
         className={
           className ??

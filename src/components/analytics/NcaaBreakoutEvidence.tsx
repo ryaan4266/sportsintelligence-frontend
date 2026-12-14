@@ -8,6 +8,7 @@ import {
   formatBreakoutScore,
   getBreakoutConfidenceLabel,
   getBreakoutEligibilityLabel,
+  getBreakoutReasonLabel,
   getBreakoutTierLabel,
 } from '../../utils/ncaaBreakouts';
 import { ErrorState, LoadingState } from '../status/RequestStates';
@@ -80,7 +81,7 @@ function EvidenceContent({ data }: { data: NcaaBreakoutPlayerDetail }) {
               />
             </div>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
-              {data.primary_reason ??
+              {getBreakoutReasonLabel(data.primary_reason) ??
                 'The locked methodology did not produce a primary breakout explanation.'}
             </p>
           </div>
@@ -183,8 +184,10 @@ function EvidenceContent({ data }: { data: NcaaBreakoutPlayerDetail }) {
           ) : null}
         </ul>
         <p className="mt-3 text-xs">
-          Snapshot cutoff {formatDate(data.metadata.evaluation_cutoff)} · Method{' '}
-          {data.metadata.methodology_version}
+          Data through {formatDate(data.metadata.latest_source_game_at)} · Evaluation
+          cutoff {formatDate(data.metadata.evaluation_cutoff)} · Method{' '}
+          {data.metadata.methodology_version}. The data-through date is the latest
+          stored game, not a claim of live coverage.
         </p>
       </div>
     </div>

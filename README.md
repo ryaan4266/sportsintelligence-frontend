@@ -89,8 +89,9 @@ strict TypeScript validation on every pull request.
 
 ## Deployment preparation
 
-The production build is static. `public/_redirects` preserves BrowserRouter routes on
-Cloudflare Pages, and `public/_headers` applies baseline browser security headers.
+The production build is static. Cloudflare Pages serves existing assets directly and
+uses its native SPA fallback for BrowserRouter deep links. `public/_headers` applies
+baseline browser security headers.
 The Docker image provides an alternative non-root nginx deployment with SPA fallback,
 same-origin `/api` proxying, and `/healthz`.
 

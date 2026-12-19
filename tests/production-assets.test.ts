@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('static hosting assets preserve SPA routes and baseline security headers', async () => {
-  const [redirects, headers] = await Promise.all([
-    readFile(new URL('../public/_redirects', import.meta.url), 'utf8'),
-    readFile(new URL('../public/_headers', import.meta.url), 'utf8'),
-  ]);
+test('static assets leave SPA routing to the Cloudflare Pages fallback', async () => {
+  await access(new URL('../index.html', import.meta.url));
+  await assert.rejects(access(new URL('../public/_redirects', import.meta.url)), { code: 'ENOENT' });
+  await assert.rejects(access(new URL('../public/404.html', import.meta.url)), { code: 'ENOENT' });
+});
 
-  assert.equal(redirects.trim(), '/* /index.html 200');
+test('static hosting assets include baseline security headers', async () => {
+  const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
   assert.match(headers, /X-Content-Type-Options: nosniff/);
   assert.match(headers, /Referrer-Policy: strict-origin-when-cross-origin/);
   assert.match(headers, /X-Frame-Options: DENY/);

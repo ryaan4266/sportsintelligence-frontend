@@ -43,10 +43,11 @@ apiClient.interceptors.response.use(
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       const authorization = error.config?.headers?.get?.('Authorization');
+      const accessToken = getAccessToken();
       const path = error.config?.url ?? '';
       const isAuthenticationForm =
         path.endsWith('/auth/login') || path.endsWith('/auth/register');
-      if (authorization && !isAuthenticationForm) {
+      if (accessToken && authorization === `Bearer ${accessToken}` && !isAuthenticationForm) {
         unauthorizedListeners.forEach((listener) => listener());
       }
     }

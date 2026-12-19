@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
-import axios, { AxiosError, AxiosHeaders } from 'axios';
+import { after, before, test, type TestContext } from 'node:test';
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { createServer, type ViteDevServer } from 'vite';
 
 let server: ViteDevServer;
 let modules: Record<string, any>;
+let tokens: typeof import('../src/utils/authToken');
 
 before(async () => {
   server = await createServer({
@@ -12,11 +13,13 @@ before(async () => {
     logLevel: 'silent',
     server: { hmr: false, middlewareMode: true },
   });
-  const [client, auth] = await Promise.all([
+  const [client, auth, tokenModule] = await Promise.all([
     server.ssrLoadModule('/src/api/client.ts'),
     server.ssrLoadModule('/src/contexts/AuthContext.tsx'),
+    server.ssrLoadModule('/src/utils/authToken.ts'),
   ]);
   modules = { ...client, ...auth };
+  tokens = tokenModule as typeof tokens;
 });
 
 function deferred<T>() {
@@ -112,43 +115,79 @@ after(async () => {
   await server.close();
 });
 
-test('authenticated 401 notifies session owner while login 401 remains local', async () => {
-  let notifications = 0;
-  const unsubscribe = modules.subscribeToAuthenticatedUnauthorized(() => {
-    notifications += 1;
+function setUpTokenStorage(t: TestContext, initialToken: string) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const entries = new Map<string, string>();
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => entries.get(key) ?? null,
+      setItem: (key: string, value: string) => entries.set(key, value),
+      removeItem: (key: string) => entries.delete(key),
+    },
   });
-  modules.apiClient.defaults.adapter = async (config: Record<string, any>) => {
-    const response = {
-      config,
-      data: { detail: 'unauthorized' },
-      headers: {},
-      status: 401,
-      statusText: 'Unauthorized',
-    };
-    throw new AxiosError(
-      'unauthorized',
-      AxiosError.ERR_BAD_REQUEST,
-      config as any,
-      undefined,
-      response as any,
-    );
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'sessionStorage', previous);
+    else Reflect.deleteProperty(globalThis, 'sessionStorage');
+  });
+  tokens.setAccessToken(initialToken);
+}
+
+function unauthorized(config: InternalAxiosRequestConfig) {
+  return new AxiosError('unauthorized', AxiosError.ERR_BAD_REQUEST, config, undefined, {
+    config,
+    data: { detail: 'unauthorized' },
+    headers: {},
+    status: 401,
+    statusText: 'Unauthorized',
+  });
+}
+
+test('a delayed 401 from a previous token cannot clear a newer session', async (t) => {
+  setUpTokenStorage(t, 'old-token');
+  t.after(modules.subscribeToAuthenticatedUnauthorized(tokens.clearAccessToken));
+  const sent = deferred<InternalAxiosRequestConfig>();
+  const response = deferred<AxiosResponse>();
+  const rejected = assert.rejects(
+    modules.apiClient.put('/ncaa/watchlist/123', undefined, {
+      adapter(config: InternalAxiosRequestConfig) {
+        sent.resolve(config);
+        return response.promise;
+      },
+    }),
+    { status: 401 },
+  );
+
+  const config = await sent.promise;
+  tokens.setAccessToken('new-token');
+  response.reject(unauthorized(config));
+  await rejected;
+
+  assert.equal(config.headers.get('Authorization'), 'Bearer old-token');
+  assert.equal(tokens.getAccessToken(), 'new-token');
+});
+
+test('a current-token 401 clears the session while auth form errors remain local', async (t) => {
+  setUpTokenStorage(t, 'current-token');
+  let notifications = 0;
+  t.after(modules.subscribeToAuthenticatedUnauthorized(() => {
+    notifications += 1;
+    tokens.clearAccessToken();
+  }));
+  const adapter = async (config: InternalAxiosRequestConfig) => {
+    assert.equal(config.headers.get('Authorization'), 'Bearer current-token');
+    throw unauthorized(config);
   };
 
+  for (const path of ['/auth/login', '/auth/register']) {
+    await assert.rejects(modules.apiClient.post(path, {}, { adapter }), { status: 401 });
+  }
+  assert.equal(notifications, 0);
+  assert.equal(tokens.getAccessToken(), 'current-token');
   await assert.rejects(
-    modules.apiClient.get('/ncaa/watchlist', {
-      headers: new AxiosHeaders({ Authorization: 'Bearer expired' }),
-    }),
-    (error: unknown) => axios.isAxiosError(error),
+    modules.apiClient.get('/ncaa/watchlist', { adapter }),
+    { status: 401 },
   );
   assert.equal(notifications, 1);
-
-  await assert.rejects(
-    modules.apiClient.post(
-      '/auth/login',
-      {},
-      { headers: new AxiosHeaders({ Authorization: 'Bearer expired' }) },
-    ),
-  );
-  assert.equal(notifications, 1);
-  unsubscribe();
+  assert.equal(tokens.getAccessToken(), null);
 });

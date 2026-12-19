@@ -1,7 +1,8 @@
 .git
 .github
 .agents
-.codex
+# Exclude local hidden-directory contents while retaining root config files.
+.*/*
 .env
 .env.*
 !.env.example

@@ -1,14 +1,32 @@
 import { Link } from 'react-router';
-import type { Player, PlayerSummary, TeamSummary } from '../../types/sports';
-import { formatJerseyNumber } from '../../utils/playerPresentation';
+import type {
+  Player,
+  PlayerActivityStatus,
+  PlayerSummary,
+  TeamAffiliationStatus,
+  TeamSummary,
+} from '../../types/sports';
+import {
+  formatJerseyNumber,
+  getPlayerActivityLabel,
+} from '../../utils/playerPresentation';
 
 interface PlayerCardProps {
   player: Player | PlayerSummary;
   team?: TeamSummary;
+  associationStatus?: TeamAffiliationStatus;
+  activityStatus?: PlayerActivityStatus;
 }
 
-export function PlayerCard({ player, team }: PlayerCardProps) {
+export function PlayerCard({
+  player,
+  team,
+  associationStatus,
+  activityStatus,
+}: PlayerCardProps) {
   const resolvedTeam = 'team' in player ? player.team : team;
+  const resolvedAssociationStatus =
+    player.team_affiliation_status ?? associationStatus;
 
   return (
     <Link
@@ -31,12 +49,23 @@ export function PlayerCard({ player, team }: PlayerCardProps) {
         ) : null}
       </div>
       {resolvedTeam ? (
-        <p className="mt-4 text-sm text-slate-600">
-          {resolvedTeam.city} {resolvedTeam.name}
-        </p>
+        <div className="mt-4 text-sm text-slate-600">
+          <p>{resolvedTeam.city} {resolvedTeam.name}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {resolvedAssociationStatus === 'verified_current'
+              ? 'Verified current team'
+              : 'Catalog team association'}
+          </p>
+        </div>
       ) : (
-        <p className="mt-4 text-sm text-slate-600">Free Agent</p>
+        <p className="mt-4 text-sm text-slate-600">Team association unavailable</p>
       )}
+      <p className="mt-3 text-xs font-medium text-amber-700">
+        {getPlayerActivityLabel({
+          ...player,
+          activity_status: player.activity_status ?? activityStatus,
+        })}
+      </p>
     </Link>
   );
 }

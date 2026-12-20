@@ -23,7 +23,7 @@ export function PlayerTrendChart({ data }: PlayerTrendChartProps) {
     return (
       <EmptyState
         title="No trend data available"
-        description="Recent game averages will appear once the backend has enough player stat lines."
+        description="Player trend data will appear once verified measurements are available."
       />
     );
   }

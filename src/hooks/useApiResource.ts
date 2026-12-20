@@ -1,29 +1,40 @@
-import { useEffect, useState, type DependencyList } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type DependencyList,
+} from 'react';
 import axios from 'axios';
 
 interface ApiResourceState<T> {
   data: T | null;
   error: string | null;
   isLoading: boolean;
+  retry: () => void;
 }
 
 export function useApiResource<T>(
-  request: () => Promise<T>,
+  request: (signal: AbortSignal) => Promise<T>,
   dependencies: DependencyList = [],
 ): ApiResourceState<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [requestVersion, setRequestVersion] = useState(0);
+  const retry = useCallback(() => {
+    setRequestVersion((version) => version + 1);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     async function loadResource() {
       setIsLoading(true);
       setError(null);
 
       try {
-        const response = await request();
+        const response = await request(controller.signal);
         if (isMounted) {
           setData(response);
         }
@@ -43,10 +54,11 @@ export function useApiResource<T>(
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
-  }, dependencies);
+  }, [...dependencies, requestVersion]);
 
-  return { data, error, isLoading };
+  return { data, error, isLoading, retry };
 }
 
 function getRequestErrorMessage(error: unknown): string {

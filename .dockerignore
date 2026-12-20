@@ -1,0 +1,18 @@
+.git
+.github
+.agents
+# Exclude local hidden-directory contents while retaining root config files.
+.*/*
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+.vite
+*.log
+*.tsbuildinfo
+tests
+docs
+*.md
+Dockerfile*

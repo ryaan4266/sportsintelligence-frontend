@@ -88,6 +88,30 @@ test('watchlist renders saved player, current summary, profile action, and null 
   assert.match(html, /No Score/);
   assert.match(html, /insufficient for this season/i);
   assert.doesNotMatch(html, />0\.0</);
+  assert.doesNotMatch(html, /Historical demo snapshot/);
+});
+
+test('watchlist labels a historical demo summary with its UTC cutoff', () => {
+  const demoEntry = entry();
+  demoEntry.breakout_summary!.is_demo_snapshot = true;
+  demoEntry.breakout_summary!.evaluation_cutoff = '2026-12-13T23:59:59.999999Z';
+  const html = renderToStaticMarkup(
+    wrap(
+      React.createElement(modules.WatchlistView, {
+        entries: [demoEntry],
+        season: 2027,
+        isLoading: false,
+        error: null,
+        breakoutUnavailable: false,
+        onSeasonChange() {},
+        onRetry() {},
+      }),
+    ),
+  );
+
+  assert.match(html, /Historical demo snapshot/);
+  assert.match(html, /Evaluation cutoff <time [^>]+>Dec 13, 2026 UTC<\/time>/);
+  assert.doesNotMatch(html, /Latest stored game|current evidence/);
 });
 
 test('watchlist renders loading, retryable error, empty, and breakout outage states', () => {

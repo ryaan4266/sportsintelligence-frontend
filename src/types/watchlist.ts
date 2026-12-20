@@ -12,6 +12,7 @@ import type {
 export interface NcaaWatchlistBreakoutSummary {
   season: number;
   evaluation_cutoff: string;
+  is_demo_snapshot?: boolean;
   eligibility_status: NcaaBreakoutEligibilityStatus;
   eligibility_class: NcaaBreakoutEligibilityClass;
   score_status: NcaaBreakoutScoreStatus;

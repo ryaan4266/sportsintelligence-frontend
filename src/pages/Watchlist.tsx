@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { PageHeader } from '../components/PageHeader';
 import { WatchlistButton } from '../components/WatchlistButton';
+import { BreakoutDates } from '../components/analytics/BreakoutDates';
 import {
   EmptyState,
   ErrorState,
@@ -55,7 +56,7 @@ export function WatchlistView({
       <PageHeader
         eyebrow="Private scouting workspace"
         title="My Watchlist"
-        description="Saved canonical NCAA athletes stay with your Athena account. Scores are refreshed from current evidence rather than frozen when you save."
+        description="Saved NCAA athletes stay with your Athena account. Breakout summaries reflect the evaluation cutoff shown on each card."
       />
 
       <div className="mt-8 flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between">
@@ -167,6 +168,15 @@ function WatchlistCard({ entry }: { entry: NcaaWatchlistEntry }) {
           player remains fully saved.
         </p>
       )}
+
+      {breakout ? (
+        <div className="mt-3 text-xs text-slate-600">
+          <BreakoutDates
+            evaluationCutoff={breakout.evaluation_cutoff}
+            isDemoSnapshot={breakout.is_demo_snapshot}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-5 flex flex-wrap gap-2">
         <Link

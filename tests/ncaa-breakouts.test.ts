@@ -139,16 +139,16 @@ function wrap(element: React.ReactElement): React.ReactElement {
   );
 }
 
-test('discovery renders authoritative score, team, filters, explanation, and cutoff', () => {
-  const html = renderToStaticMarkup(
+function renderDiscovery(data: NcaaBreakoutLeaderboardResponse, teamId?: number): string {
+  return renderToStaticMarkup(
     wrap(
       React.createElement(modules.BreakoutsView, {
-        data: response(),
+        data,
         error: null,
         isLoading: false,
         controls: {
           season: 2027,
-          teamId: undefined,
+          teamId,
           eligibilityClass: 'all',
           confidence: undefined,
           offset: 0,
@@ -163,6 +163,17 @@ test('discovery renders authoritative score, team, filters, explanation, and cut
       }),
     ),
   );
+}
+
+function demoResponse(items = [player()]): NcaaBreakoutLeaderboardResponse {
+  const data = response(items);
+  data.metadata.is_demo_snapshot = true;
+  data.metadata.evaluation_cutoff = '2026-12-13T23:59:59.999999Z';
+  return data;
+}
+
+test('discovery renders authoritative score, team, filters, explanation, and cutoff', () => {
+  const html = renderDiscovery(response());
   assert.match(html, /Real Prospect/);
   assert.match(html, /Example State/);
   assert.match(html, /94\.2/);
@@ -170,6 +181,7 @@ test('discovery renders authoritative score, team, filters, explanation, and cut
   assert.match(html, /not a probability/i);
   assert.match(html, /Latest stored game/);
   assert.match(html, /Evaluation cutoff/);
+  assert.doesNotMatch(html, /Historical demo snapshot/);
   assert.match(html, /scoring rate improved/i);
   assert.doesNotMatch(html, /SCORING_RATE_INCREASED/);
   assert.match(html, /Save player/);
@@ -179,31 +191,27 @@ test('discovery renders authoritative score, team, filters, explanation, and cut
 test('discovery reports unavailable source freshness without implying live coverage', () => {
   const data = response();
   data.metadata.latest_source_game_at = null;
-  const html = renderToStaticMarkup(
-    wrap(
-      React.createElement(modules.BreakoutsView, {
-        data,
-        error: null,
-        isLoading: false,
-        controls: {
-          season: 2027,
-          teamId: undefined,
-          eligibilityClass: 'all',
-          confidence: undefined,
-          offset: 0,
-        },
-        onSeasonChange() {},
-        onTeamChange() {},
-        onEligibilityChange() {},
-        onConfidenceChange() {},
-        onPageChange() {},
-        onClearFilters() {},
-        onRetry() {},
-      }),
-    ),
-  );
+  const html = renderDiscovery(data);
   assert.match(html, /Latest stored game\s*unavailable/);
   assert.match(html, /Evaluation cutoff/);
+});
+
+test('demo discovery preserves UTC dates and distinguishes an empty cohort from empty filters', () => {
+  const populated = renderDiscovery(demoResponse());
+  const filtered = renderDiscovery(demoResponse([]), 7);
+  const noScoredCandidates = demoResponse([]);
+  noScoredCandidates.metadata.cohort.scored_athletes = 0;
+  const empty = renderDiscovery(noScoredCandidates);
+
+  for (const html of [populated, filtered, empty]) {
+    assert.match(html, /Historical demo snapshot/);
+    assert.match(html, /Evaluation cutoff <time dateTime="2026-12-13">Dec 13, 2026 UTC<\/time>/);
+    assert.match(html, /Latest stored game <time dateTime="2026-12-03">Dec 3, 2026 UTC<\/time>/);
+  }
+  assert.match(populated, /Showing 1–1 of 1 scored athletes/);
+  assert.match(filtered, /No breakout candidates match these filters/);
+  assert.match(empty, /No scored candidates in this snapshot/);
+  assert.doesNotMatch(empty, /No breakout candidates match these filters/);
 });
 
 test('URL controls validate filters, preserve supported state, and reset pagination', () => {
@@ -294,7 +302,7 @@ test('player evidence preserves null scores and renders aggregate and robustness
   };
   const detail: NcaaBreakoutPlayerDetail = {
     ...base,
-    metadata: response().metadata,
+    metadata: demoResponse().metadata,
     eligibility_reasons: ['minimum baseline not met'],
     exclusion_counts: {},
     raw_opportunity: 0.1,
@@ -359,7 +367,9 @@ test('player evidence preserves null scores and renders aggregate and robustness
   assert.match(html, /Leave-one-out robustness/);
   assert.match(html, /Scoring improved across/);
   assert.match(html, /Sample remains provisional/);
-  assert.match(html, /Data through/);
-  assert.match(html, /latest stored game, not a claim of live coverage/i);
+  assert.match(html, /Historical demo snapshot/);
+  assert.match(html, /Evaluation cutoff <time [^>]+>Dec 13, 2026 UTC<\/time>/);
+  assert.match(html, /Latest stored game <time [^>]+>Dec 3, 2026 UTC<\/time>/);
+  assert.match(html, /latest stored game marks available source coverage/i);
   assert.doesNotMatch(html, /SCORING_RATE_INCREASED/);
 });

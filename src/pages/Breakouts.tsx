@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { getNcaaBreakouts } from '../api/ncaa';
 import { PageHeader } from '../components/PageHeader';
 import { WatchlistButton } from '../components/WatchlistButton';
+import { BreakoutDates } from '../components/analytics/BreakoutDates';
 import {
   EmptyState,
   ErrorState,
@@ -134,6 +135,8 @@ export function BreakoutsView({
   const pageCount = data
     ? Math.max(1, Math.ceil(total / data.pagination.limit))
     : 1;
+  const emptyDemoCohort =
+    data?.metadata.is_demo_snapshot && data.metadata.cohort.scored_athletes === 0;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -267,28 +270,36 @@ export function BreakoutsView({
             </button>
           </div>
         ) : null}
+        {!isLoading && !error && data ? (
+          <div className="flex flex-col gap-2 text-sm text-slate-600 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between">
+            {data.items.length > 0 ? (
+              <p>Showing {resultStart}–{resultEnd} of {total} scored athletes</p>
+            ) : null}
+            <BreakoutDates
+              evaluationCutoff={data.metadata.evaluation_cutoff}
+              latestSourceGameAt={data.metadata.latest_source_game_at}
+              isDemoSnapshot={data.metadata.is_demo_snapshot}
+            />
+          </div>
+        ) : null}
         {!isLoading && !error && data?.items.length === 0 ? (
-          <EmptyState
-            title="No breakout candidates match these filters"
-            description="Try another season, team, review class, or confidence level. The backend only returns athletes with a scored eligible result."
-          />
+          <div className="mt-4">
+            <EmptyState
+              title={
+                emptyDemoCohort
+                  ? 'No scored candidates in this snapshot'
+                  : 'No breakout candidates match these filters'
+              }
+              description={
+                emptyDemoCohort
+                  ? 'The stored game evidence did not yield an eligible score for this season at the evaluation cutoff.'
+                  : 'Try another season, team, review class, or confidence level. The backend only returns athletes with a scored eligible result.'
+              }
+            />
+          </div>
         ) : null}
         {!isLoading && !error && data && data.items.length > 0 ? (
           <>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <p className="text-sm text-slate-600">
-                Showing {resultStart}–{resultEnd} of {total} scored athletes
-              </p>
-              <div className="text-sm text-slate-500 sm:text-right">
-                <p>
-                  Latest stored game{' '}
-                  {formatDateTime(data.metadata.latest_source_game_at)}
-                </p>
-                <p>
-                  Evaluation cutoff {formatDateTime(data.metadata.evaluation_cutoff)}
-                </p>
-              </div>
-            </div>
             <div className="mt-4 grid gap-5 lg:grid-cols-2">
               {data.items.map((player) => (
                 <BreakoutPlayerCard
@@ -422,10 +433,4 @@ function BreakoutPlayerCard({
 
 function seasonLabel(season: number): string {
   return season === 2027 ? '2026–27' : '2025–26';
-}
-
-function formatDateTime(value: string | null): string {
-  if (!value) return 'unavailable';
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? 'unavailable' : date.toLocaleString();
 }

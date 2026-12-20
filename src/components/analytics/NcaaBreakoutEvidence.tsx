@@ -12,6 +12,7 @@ import {
   getBreakoutTierLabel,
 } from '../../utils/ncaaBreakouts';
 import { ErrorState, LoadingState } from '../status/RequestStates';
+import { BreakoutDates } from './BreakoutDates';
 
 interface NcaaBreakoutEvidenceProps {
   breakout: NcaaBreakoutPlayerDetail | null;
@@ -107,6 +108,13 @@ function EvidenceContent({ data }: { data: NcaaBreakoutPlayerDetail }) {
             <ComponentValue label="Gated opportunity" value={data.opportunity} />
           </dl>
         )}
+        <div className="mt-5 text-sm text-slate-600">
+          <BreakoutDates
+            evaluationCutoff={data.metadata.evaluation_cutoff}
+            latestSourceGameAt={data.metadata.latest_source_game_at}
+            isDemoSnapshot={data.metadata.is_demo_snapshot}
+          />
+        </div>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -184,10 +192,8 @@ function EvidenceContent({ data }: { data: NcaaBreakoutPlayerDetail }) {
           ) : null}
         </ul>
         <p className="mt-3 text-xs">
-          Data through {formatDate(data.metadata.latest_source_game_at)} · Evaluation
-          cutoff {formatDate(data.metadata.evaluation_cutoff)} · Method{' '}
-          {data.metadata.methodology_version}. The data-through date is the latest
-          stored game, not a claim of live coverage.
+          Method {data.metadata.methodology_version}. The latest stored game marks
+          available source coverage.
         </p>
       </div>
     </div>

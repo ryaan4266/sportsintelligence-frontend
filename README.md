@@ -5,6 +5,10 @@ finding, understanding, comparing, and saving players. It pairs conventional sea
 production with transparent Athena Impact and Breakout evidence while keeping model
 limitations and source-data freshness visible.
 
+Athena is a completed, locally runnable portfolio application. The source
+repositories are public, and the application runs against a private local database.
+Public cloud hosting is deferred.
+
 The FastAPI/PostgreSQL service lives in
 [`ryaan4266/sportsintelligence-backend`](https://github.com/ryaan4266/sportsintelligence-backend).
 
@@ -45,7 +49,7 @@ runner, nginx, Docker, and GitHub Actions.
 ```mermaid
 flowchart LR
     B[Browser] --> V[React + TypeScript]
-    V -->|HTTPS REST + JWT| A[FastAPI]
+    V -->|REST + JWT| A[FastAPI]
     A --> S[Analytics and auth services]
     S --> P[(PostgreSQL)]
 ```
@@ -63,41 +67,52 @@ Unavailable statistics remain unavailable rather than being shown as zero.
 
 ## Local setup
 
-Requirements: Node 22+ and the running Athena backend.
+Use Node.js 22 or newer and npm. Start FastAPI and PostgreSQL first. In a second
+terminal, run these commands from the frontend repository. [Backend setup](https://github.com/ryaan4266/sportsintelligence-backend#local-development)
 
 ```bash
 npm ci
-cp .env.example .env
-npm run dev
+test -f .env || cp .env.example .env
+npm run dev -- --host localhost --port 5173 --strictPort
 ```
 
-`VITE_API_BASE_URL` accepts either the local backend origin, a public HTTPS API
-origin for split hosting, or `/api` behind the supplied nginx proxy. No provider,
-database, or JWT secrets belong in any Vite environment value.
+Open [http://localhost:5173](http://localhost:5173). Stop Vite with `Ctrl+C` in its
+terminal and stop FastAPI with `Ctrl+C` in the backend terminal.
+
+The example sets `VITE_API_BASE_URL=http://localhost:8000`. Set the backend's
+`FRONTEND_URL` to the exact browser origin, including the port. Use
+`VITE_PUBLIC_ACCOUNTS_ENABLED=true` in the frontend and
+`PUBLIC_ACCOUNTS_ENABLED=true` in the backend for the full local experience.
+Local development enables these features by default. Production builds require
+explicit opt-in. All `VITE_*` settings are visible to the browser. Keep PostgreSQL
+credentials, the JWT signing key, and any provider key on the backend.
+
+The UI uses existing authorized NCAA records from the local database. Migrations
+create an empty schema on a fresh database. Analytics pages need populated records,
+and normal startup makes no provider requests. The optional historical Breakout
+demo uses verified local data and `BREAKOUT_DEMO_SNAPSHOT=true` on the backend.
+The UI shows the December 13, 2026 UTC evaluation cutoff and the latest stored
+game separately. [Local snapshot setup](https://github.com/ryaan4266/sportsintelligence-backend/blob/main/docs/DEPLOYMENT.md#local-demonstration-database-and-breakout-smoke-test)
 
 ## Verification
 
 ```bash
 npm test
 npm run build
-npm audit --offline --omit=dev
 git diff --check
 ```
 
-The Phase 7 baseline passed 59 frontend tests and the production build. CI also runs
-strict TypeScript validation on every pull request.
+GitHub Actions runs TypeScript validation, the frontend tests, and the production
+build on pull requests and pushes to `main`.
 
-## Deployment preparation
+## Optional container and hosting paths
 
-The production build is static. Cloudflare Pages serves existing assets directly and
-uses its native SPA fallback for BrowserRouter deep links. `public/_headers` applies
-baseline browser security headers.
-The Docker image provides an alternative non-root nginx deployment with SPA fallback,
-same-origin `/api` proxying, and `/healthz`.
+The [backend Compose stack](https://github.com/ryaan4266/sportsintelligence-backend/blob/main/docs/DEPLOYMENT.md#existing-single-host-local-demonstration)
+is an alternative local setup with its own PostgreSQL volume. The frontend Docker
+image uses non-root nginx, SPA fallback, same-origin `/api` proxying, and `/healthz`.
 
-See [the frontend deployment notes](docs/CONTAINER.md) and the
-[complete deployment guide](https://github.com/ryaan4266/sportsintelligence-backend/blob/main/docs/DEPLOYMENT.md).
-No public deployment has been performed.
+For future cloud hosting, see the preserved [frontend container notes](docs/CONTAINER.md)
+and [deployment guide](https://github.com/ryaan4266/sportsintelligence-backend/blob/main/docs/DEPLOYMENT.md).
 
 ## Data and licensing
 
@@ -112,5 +127,4 @@ until the owner approves a code license.
 
 - The dataset is not live; each analytical response discloses its actual coverage.
 - Breakout v0.1 is exploratory research, not a guaranteed forecast.
-- Free hosting will sleep, cold-start, and enforce quotas.
 - The project is not affiliated with the NCAA, teams, conferences, or data provider.

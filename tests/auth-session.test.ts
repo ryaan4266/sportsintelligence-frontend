@@ -191,3 +191,31 @@ test('a current-token 401 clears the session while auth form errors remain local
   assert.equal(notifications, 1);
   assert.equal(tokens.getAccessToken(), null);
 });
+
+test('an HTML wake-up response becomes a retryable error and a later request recovers', async () => {
+  const wakeUpAdapter = async (config: InternalAxiosRequestConfig) => ({
+    config, data: '<html><body>Starting service</body></html>',
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+    status: 200, statusText: 'OK',
+  });
+  await assert.rejects(
+    modules.apiClient.get('/ncaa/breakouts', { adapter: wakeUpAdapter }),
+    (error) => {
+      assert.match(modules.getTemporaryApiErrorMessage(error), /may still be starting.*try again/);
+      return true;
+    },
+  );
+  assert.match(
+    modules.getTemporaryApiErrorMessage(new AxiosError('timeout', AxiosError.ECONNABORTED)),
+    /may still be starting.*try again/,
+  );
+
+  const json = { items: [] };
+  const recovered = await modules.apiClient.get('/ncaa/breakouts', {
+    adapter: async (config: InternalAxiosRequestConfig) => ({
+      ...await wakeUpAdapter(config), data: json,
+      headers: { 'content-type': 'application/json' },
+    }),
+  });
+  assert.deepEqual(recovered.data, json);
+});

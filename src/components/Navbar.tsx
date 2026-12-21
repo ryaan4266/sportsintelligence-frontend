@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
+import { publicAccountsEnabled } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 import { primaryNavigation, ROUTES } from '../routes';
+
+const visibleNavigation = primaryNavigation.filter(
+  ({ to }) => publicAccountsEnabled || to !== ROUTES.watchlist,
+);
 
 const getNavLinkClassName = ({ isActive }: { isActive: boolean }) =>
   [
@@ -92,7 +97,7 @@ function NavigationLinks({
 }: NavigationLinksProps) {
   return (
     <>
-      {primaryNavigation.map((item) => (
+      {visibleNavigation.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
@@ -103,7 +108,7 @@ function NavigationLinks({
         </NavLink>
       ))}
 
-      {!isLoading && !isAuthenticated ? (
+      {publicAccountsEnabled && !isLoading && !isAuthenticated ? (
         <>
           <NavLink
             to={ROUTES.login}
@@ -122,7 +127,7 @@ function NavigationLinks({
         </>
       ) : null}
 
-      {!isLoading && isAuthenticated ? (
+      {publicAccountsEnabled && !isLoading && isAuthenticated ? (
         <>
           <NavLink
             to={ROUTES.account}

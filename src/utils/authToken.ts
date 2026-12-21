@@ -1,6 +1,10 @@
+import { publicAccountsEnabled } from '../config';
+
 const ACCESS_TOKEN_KEY = 'athena_access_token';
 
 export function getAccessToken(): string | null {
+  if (!publicAccountsEnabled) return null;
+
   try {
     return sessionStorage.getItem(ACCESS_TOKEN_KEY);
   } catch {

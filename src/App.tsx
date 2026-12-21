@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingState } from './components/status/RequestStates';
+import { publicAccountsEnabled } from './config';
 import { ROUTES } from './routes';
 
 const Account = lazy(() =>
@@ -71,12 +72,16 @@ export function App() {
             <Route path={ROUTES.playerProfile} element={<PlayerDetail />} />
             <Route path={ROUTES.compare} element={<Compare />} />
             <Route path={ROUTES.methodology} element={<Methodology />} />
-            <Route path={ROUTES.login} element={<Login />} />
-            <Route path={ROUTES.register} element={<Register />} />
-            <Route element={<ProtectedRoute />}>
-              <Route path={ROUTES.watchlist} element={<Watchlist />} />
-              <Route path={ROUTES.account} element={<Account />} />
-            </Route>
+            {publicAccountsEnabled ? (
+              <>
+                <Route path={ROUTES.login} element={<Login />} />
+                <Route path={ROUTES.register} element={<Register />} />
+                <Route element={<ProtectedRoute />}>
+                  <Route path={ROUTES.watchlist} element={<Watchlist />} />
+                  <Route path={ROUTES.account} element={<Account />} />
+                </Route>
+              </>
+            ) : null}
             <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
           </Routes>
         </Suspense>

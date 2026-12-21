@@ -45,6 +45,48 @@ test('product route manifest includes every Phase 0D destination', () => {
   );
 });
 
+test('read-only demo hides account navigation, watchlist controls, and stored tokens', async (t) => {
+  const demo = await createServer({
+    appType: 'custom',
+    logLevel: 'silent',
+    define: { 'import.meta.env.VITE_PUBLIC_ACCOUNTS_ENABLED': JSON.stringify('false') },
+    server: { hmr: false, middlewareMode: true },
+  });
+  t.after(() => demo.close());
+  const [{ App }, { AuthProvider }, { WatchlistButton }, { getAccessToken }] =
+    await Promise.all([
+      demo.ssrLoadModule('/src/App.tsx'),
+      demo.ssrLoadModule('/src/contexts/AuthContext.tsx'),
+      demo.ssrLoadModule('/src/components/WatchlistButton.tsx'),
+      demo.ssrLoadModule('/src/utils/authToken.ts'),
+    ]);
+
+  for (const route of [ROUTES.login, ROUTES.register, ROUTES.watchlist, ROUTES.account]) {
+    const html = renderToStaticMarkup(
+      React.createElement(MemoryRouter, { initialEntries: [route] },
+        React.createElement(AuthProvider, null, React.createElement(App)),
+      ),
+    );
+    assert.match(html, /href="\/rankings"/);
+    assert.doesNotMatch(html, /href="\/(login|register|watchlist|account)"/);
+    assert.doesNotMatch(html, /Loading page/);
+  }
+  assert.equal(renderToStaticMarkup(React.createElement(WatchlistButton, { athleteId: 1 })), '');
+
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const readToken = t.mock.fn(() => 'stale-test-token');
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: { getItem: readToken },
+  });
+  t.after(() => {
+    if (previousStorage) Object.defineProperty(globalThis, 'sessionStorage', previousStorage);
+    else Reflect.deleteProperty(globalThis, 'sessionStorage');
+  });
+  assert.equal(getAccessToken(), null);
+  assert.equal(readToken.mock.callCount(), 0);
+});
+
 const pageCases = [
   [ROUTES.home, '/src/pages/Home.tsx', 'Home', 'Find the players the spotlight may have missed'],
   [ROUTES.rankings, '/src/pages/Rankings.tsx', 'Rankings', 'Hidden Gem Rankings'],

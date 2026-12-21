@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import { getAccessToken } from '../utils/authToken';
 
 const DEFAULT_API_BASE_URL = import.meta.env.DEV
@@ -11,7 +11,7 @@ const apiBaseUrl = normalizeApiBaseUrl(
 
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 10000,
+  timeout: import.meta.env.PROD && apiBaseUrl.startsWith('https://') ? 90_000 : 10_000,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -39,7 +39,18 @@ apiClient.interceptors.request.use((config) => {
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (String(response.headers['content-type'] ?? '').toLowerCase().startsWith('text/html')) {
+      throw new AxiosError(
+        'The API returned HTML instead of data.',
+        AxiosError.ERR_BAD_RESPONSE,
+        response.config,
+        response.request,
+        response,
+      );
+    }
+    return response;
+  },
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       const authorization = error.config?.headers?.get?.('Authorization');
@@ -56,6 +67,19 @@ apiClient.interceptors.response.use(
 );
 
 export default apiClient;
+
+export function getTemporaryApiErrorMessage(error: unknown): string | null {
+  if (!axios.isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+  if (
+    !status || status === 502 || status === 503 || status === 504 ||
+    (status === 200 && error.code === AxiosError.ERR_BAD_RESPONSE)
+  ) {
+    return 'The service may still be starting or temporarily unreachable. Wait a moment, then try again.';
+  }
+  return null;
+}
 
 export function normalizeApiBaseUrl(baseUrl: string): string {
   const trimmedBaseUrl = baseUrl.trim().replace(/\/+$/, '');

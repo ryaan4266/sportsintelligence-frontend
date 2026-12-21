@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import { getTemporaryApiErrorMessage } from '../api/client';
 import {
   compareNcaaPlayers,
   getNcaaPlayerDetail,
@@ -1199,6 +1200,9 @@ function usePlayerSearch(
 }
 
 function getComparisonErrorMessage(error: unknown): string {
+  const temporaryError = getTemporaryApiErrorMessage(error);
+  if (temporaryError) return temporaryError;
+
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 404) {
       return 'A selected athlete-season record could not be found. Update the selections and try again.';
@@ -1209,7 +1213,6 @@ function getComparisonErrorMessage(error: unknown): string {
     if (error.response?.status) {
       return 'The backend returned an error while loading comparison data.';
     }
-    return 'The backend could not be reached. Confirm the API server is running.';
   }
   return error instanceof Error
     ? error.message

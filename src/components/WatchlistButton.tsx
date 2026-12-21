@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { publicAccountsEnabled } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 import { useWatchlist } from '../contexts/WatchlistContext';
 
@@ -10,7 +11,11 @@ interface WatchlistButtonProps {
   className?: string;
 }
 
-export function WatchlistButton({
+export function WatchlistButton(props: WatchlistButtonProps) {
+  return publicAccountsEnabled ? <AccountWatchlistButton {...props} /> : null;
+}
+
+function AccountWatchlistButton({
   athleteId,
   athleteName,
   returnTo,

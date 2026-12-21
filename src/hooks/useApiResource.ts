@@ -5,6 +5,7 @@ import {
   type DependencyList,
 } from 'react';
 import axios from 'axios';
+import { getTemporaryApiErrorMessage } from '../api/client';
 
 interface ApiResourceState<T> {
   data: T | null;
@@ -62,6 +63,9 @@ export function useApiResource<T>(
 }
 
 function getRequestErrorMessage(error: unknown): string {
+  const temporaryError = getTemporaryApiErrorMessage(error);
+  if (temporaryError) return temporaryError;
+
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 404) {
       return 'The requested record could not be found.';
@@ -70,8 +74,6 @@ function getRequestErrorMessage(error: unknown): string {
     if (error.response?.status) {
       return 'The backend returned an error while loading this data.';
     }
-
-    return 'The backend could not be reached. Confirm the API server is running.';
   }
 
   return 'Something went wrong while loading this data.';

@@ -16,7 +16,8 @@ container liveness. The image contains no database or provider credentials.
 The same application can be built for a separate static host:
 
 ```bash
-VITE_API_BASE_URL=https://<approved-backend-host> npm run build
+VITE_API_BASE_URL=https://<approved-backend-host> \
+  VITE_PUBLIC_ACCOUNTS_ENABLED=false npm run build
 ```
 
 Publish `dist/` only. Cloudflare Pages serves existing assets directly and returns
@@ -28,6 +29,16 @@ headers. [Cloudflare Pages SPA rendering](https://developers.cloudflare.com/page
 Configure the backend's `FRONTEND_URL` to the exact static-site origin. Do not place
 provider, PostgreSQL, or JWT secrets in Vite variables because all `VITE_*` values
 are public browser configuration.
+
+The public demo build hides account and watchlist routes and controls by default.
+The API must also disable these features with `PUBLIC_ACCOUNTS_ENABLED=false`.
+Local Vite development enables the account UI by default. For a separately
+approved account-enabled container, pass `--build-arg VITE_PUBLIC_ACCOUNTS_ENABLED=true`
+and enable the corresponding backend setting.
+
+A production build with a split HTTPS API waits up to 90 seconds for a response,
+including backend wake-up. Visitors can retry a temporary error from the affected
+page. The frontend makes no background requests to keep the service awake.
 
 The proposed zero-dollar split-host workflow, database isolation policy, quota
 limits, and approval sequence are documented in the backend repository's
